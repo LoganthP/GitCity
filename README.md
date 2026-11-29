@@ -547,6 +547,7 @@ Then open a Pull Request. Security issues: see [SECURITY.md](SECURITY.md).
 ## 📄 License
 
 Released under the [MIT License](LICENSE).
+<img src="./assets/divider.svg" alt="" width="100%"/>
 
 <div align ="center">
 ⭐ **If GitCity helped you, star the repo. Every star adds a monument to the skyline.** ⭐
