@@ -1,5 +1,6 @@
 {
-  "name": "gitcity",
+    "type": "module",
+"name": "gitcity",
   "version": "1.0.0",
   "private": true,
   "description": "GitCity \u2014 GitHub Contribution Universe. Every Commit Builds Your World.",
