@@ -33,14 +33,14 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Build all packages and web app
+        run: pnpm build
+
       - name: Typecheck
         run: pnpm typecheck
 
       - name: Unit & Integration tests
         run: pnpm test
-
-      - name: Build all packages and web app
-        run: pnpm build
 
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
