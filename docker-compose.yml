@@ -1,0 +1,24 @@
+services:
+  gitcity:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_GITCITY_ACTION_REF: ${VITE_GITCITY_ACTION_REF:-}
+    ports:
+      - "${HOST_PORT:-8088}:8080"
+    environment:
+      NODE_ENV: production
+      PORT: 8080
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS:-1800}
+      MAX_REPOSITORIES: ${MAX_REPOSITORIES:-1000}
+      DEFAULT_THEME: ${DEFAULT_THEME:-emerald}
+      DATABASE_URL: ${DATABASE_URL:-}
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:8088}
+      GITHUB_APP_CLIENT_ID: ${GITHUB_APP_CLIENT_ID:-}
+      GITHUB_APP_CLIENT_SECRET: ${GITHUB_APP_CLIENT_SECRET:-}
+      GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:-}
+      GITHUB_OAUTH_SESSION_SECRET: ${GITHUB_OAUTH_SESSION_SECRET:-}
+    restart: unless-stopped

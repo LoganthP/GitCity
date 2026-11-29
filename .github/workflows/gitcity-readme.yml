@@ -1,0 +1,52 @@
+name: Update GitCity README skyline
+
+# Runs in the GitCity source repository. For profile repositories, use the YAML from Export.
+# Regenerates the animated 3D contribution skyline (and Contribution Park GIF/SVG) for the
+# repository owner every 6 hours, and commits the files only when they actually change.
+#
+# Optional repository variables (Settings → Secrets and variables → Actions → Variables):
+#   GITCITY_USERNAME    GitHub user to render (defaults to the repository owner)
+#   GITCITY_PUBLIC_URL  Your deployed GitCity URL, used for the "Explore 3D city" link
+#   GITCITY_THEME       Skyline palette: auto | github | github-dark | <GitCity theme id>
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gitcity-readme
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate GitCity README assets
+        uses: ./
+        with:
+          username: ${{ vars.GITCITY_USERNAME || github.repository_owner }}
+          format: gif
+          output_path: assets/gitcity-contribution.gif
+          fallback_output_path: assets/gitcity-contribution-static.svg
+          skyline_output_path: assets/gitcity-skyline.svg
+          skyline_theme: ${{ vars.GITCITY_THEME || 'auto' }}
+          public_url: ${{ vars.GITCITY_PUBLIC_URL }}
+          github_token: ${{ secrets.GITCITY_TOKEN || github.token }}
+
+      - name: Commit changed assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/
+          if git diff --staged --quiet; then
+            echo "GitCity assets unchanged — nothing to commit."
+            exit 0
+          fi
+          git commit -m "chore: refresh GitCity README skyline"
+          git push

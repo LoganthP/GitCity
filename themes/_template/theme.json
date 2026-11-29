@@ -1,0 +1,54 @@
+{
+  "id": "my-custom-theme",
+  "name": "My Custom Theme",
+  "version": "1.0.0",
+  "author": "Your Name",
+  "license": "CC0-1.0",
+  "description": "Starter template for a custom declarative GitCity theme.",
+  "palette": {
+    "ground": "#DCEAE2",
+    "groundSecondary": "#CBE0D4",
+    "road": "#5F7470",
+    "roadMarking": "#E9F2EE",
+    "building": "#FFFFFF",
+    "buildingSecondary": "#D8ECE6",
+    "accent": "#168F80",
+    "sky": "#DDF0EE",
+    "skyHorizon": "#F4FAF7",
+    "water": "#63B8C4",
+    "foliage": "#2FA372",
+    "windowLit": "#FFE38E",
+    "windowDim": "#9CC5BE",
+    "textOnCanvas": "#172C2A",
+    "parkBase": "#B9DFC8"
+  },
+  "buildingDefaults": {
+    "styleVariant": "modern_tower",
+    "metalness": 0.2,
+    "roughness": 0.45,
+    "emissiveIntensity": 0.25,
+    "wireframe": false,
+    "flatShading": false
+  },
+  "environment": {
+    "defaultTimeOfDay": "day",
+    "defaultWeather": "clear",
+    "treeStyle": "deciduous",
+    "waterEnabled": true,
+    "gridOverlay": false,
+    "fogDensity": 0.004
+  },
+  "lighting": {
+    "ambientColor": "#F2FAF7",
+    "ambientIntensity": 0.9,
+    "sunColor": "#FFF7E4",
+    "sunIntensity": 1.35,
+    "hemisphereSky": "#DCF4F0",
+    "hemisphereGround": "#9FC1B2"
+  },
+  "assets": [],
+  "compatibility": {
+    "engineVersion": "1.0.0",
+    "minSdkVersion": "1.0.0"
+  }
+}

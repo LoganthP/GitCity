@@ -1,0 +1,54 @@
+{
+  "id": "sakura",
+  "name": "Sakura Village",
+  "version": "1.0.0",
+  "author": "GitCity Core",
+  "license": "MIT",
+  "description": "Japanese-inspired timber pavilions, pagoda spires, stone paths, and drifting blossoms.",
+  "palette": {
+    "ground": "#F2E7D5",
+    "groundSecondary": "#E7D8C3",
+    "road": "#9C9089",
+    "roadMarking": "#F8EFE6",
+    "building": "#FFF5F7",
+    "buildingSecondary": "#E6C4D7",
+    "accent": "#E86A92",
+    "sky": "#F7E1EA",
+    "skyHorizon": "#FFF5F8",
+    "water": "#7CC3D1",
+    "foliage": "#FF9BB8",
+    "windowLit": "#FFD68A",
+    "windowDim": "#C9A8B8",
+    "textOnCanvas": "#3A232D",
+    "parkBase": "#DFCDB8"
+  },
+  "buildingDefaults": {
+    "styleVariant": "pagoda_spire",
+    "metalness": 0.05,
+    "roughness": 0.72,
+    "emissiveIntensity": 0.22,
+    "wireframe": false,
+    "flatShading": false
+  },
+  "environment": {
+    "defaultTimeOfDay": "day",
+    "defaultWeather": "petals",
+    "treeStyle": "sakura",
+    "waterEnabled": true,
+    "gridOverlay": false,
+    "fogDensity": 0.0045
+  },
+  "lighting": {
+    "ambientColor": "#FFF0F4",
+    "ambientIntensity": 0.95,
+    "sunColor": "#FFE8D6",
+    "sunIntensity": 1.25,
+    "hemisphereSky": "#FADCE7",
+    "hemisphereGround": "#CBB6A1"
+  },
+  "assets": [],
+  "compatibility": {
+    "engineVersion": "1.0.0",
+    "minSdkVersion": "1.0.0"
+  }
+}

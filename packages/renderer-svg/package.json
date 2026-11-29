@@ -1,0 +1,30 @@
+{
+  "name": "@gitcity/renderer-svg",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./png-node": {
+      "types": "./dist/png-encoder.d.ts",
+      "import": "./dist/png-encoder.js",
+      "default": "./dist/png-encoder.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@gitcity/shared-types": "workspace:*",
+    "@gitcity/theme-sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3"
+  }
+}

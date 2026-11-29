@@ -1,0 +1,141 @@
+name: 'GitCity README Contribution Park Generator'
+description: 'Generates the animated 3D contribution skyline SVG plus GIF / static Contribution Park assets, writing files only when they change.'
+author: 'GitCity Contributors'
+branding:
+  icon: 'grid'
+  color: 'teal'
+
+inputs:
+  username:
+    description: 'GitHub username to generate the city and contribution park for'
+    required: true
+  layout:
+    description: 'Primary SVG layout: park or skyline'
+    default: 'park'
+  demo:
+    description: 'Render the built-in demo contribution calendar'
+    default: 'false'
+  duration:
+    description: 'Animation duration in seconds (empty uses the renderer default)'
+    default: ''
+  background:
+    description: 'Background style: theme, dark, light, system, or transparent'
+    default: 'theme'
+  color:
+    description: 'Optional custom contribution accent in #RRGGBB format for SVG assets'
+    default: ''
+  show_labels:
+    description: 'Show month labels (empty uses the layout default)'
+    default: ''
+  show_branding:
+    description: 'Show GitCity attribution'
+    default: 'true'
+  theme:
+    description: 'City theme ID (emerald, sakura, neon, voxel, cosmic, medieval, tropical, winter, minimalist, blueprint)'
+    required: false
+    default: 'emerald'
+  year:
+    description: 'Optional 4-digit contribution calendar year'
+    required: false
+    default: ''
+  format:
+    description: 'Primary animated asset format: gif or animated-svg'
+    required: false
+    default: 'gif'
+  animation:
+    description: 'Animation style: wave, rise, pulse, or chronological'
+    required: false
+    default: 'wave'
+  appearance_bundle:
+    description: 'Generate System, Light, and Dark variants of the primary SVG'
+    default: 'false'
+  output_path:
+    description: 'Repository path where the animated Contribution Park asset will be saved'
+    required: false
+    default: ''
+  fallback_output_path:
+    description: 'Repository path where the static SVG fallback asset will be saved'
+    required: false
+    default: 'assets/gitcity-contribution-static.svg'
+  width:
+    description: 'Image width in pixels'
+    required: false
+    default: '960'
+  height:
+    description: 'Image height in pixels'
+    required: false
+    default: '240'
+  show_stats:
+    description: 'Include contribution statistics overlay (true or false)'
+    required: false
+    default: 'true'
+  skyline_output_path:
+    description: 'Repository path for the animated GitHub-style 3D contribution skyline SVG (empty string to skip)'
+    required: false
+    default: 'assets/gitcity-skyline.svg'
+  skyline_theme:
+    description: 'Skyline palette: auto (follows light/dark mode), github, github-dark, or any GitCity theme ID'
+    required: false
+    default: 'auto'
+  skyline_animation:
+    description: 'Skyline animation: wave (looping), rise (plays once), or none'
+    required: false
+    default: 'wave'
+  public_url:
+    description: 'Optional public GitCity deployment URL for interactive README links'
+    required: false
+    default: ''
+  github_token:
+    description: 'GitHub token for GraphQL API queries (defaults to github.token)'
+    required: false
+    default: ${{ github.token }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+
+    - name: Setup pnpm
+      uses: pnpm/action-setup@v4
+      with:
+        package_json_file: ${{ github.action_path }}/package.json
+
+    - name: Install and build GitCity workspace
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        pnpm install --frozen-lockfile
+        pnpm --filter @gitcity/cli... build
+
+    - name: Generate Animated & Static GitCity Assets
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github_token }}
+        GITCITY_USERNAME: ${{ inputs.username }}
+        GITCITY_THEME: ${{ inputs.theme }}
+        GITCITY_YEAR: ${{ inputs.year }}
+        GITCITY_FORMAT: ${{ inputs.format }}
+        GITCITY_APPEARANCE_BUNDLE: ${{ inputs.appearance_bundle }}
+        GITCITY_LAYOUT: ${{ inputs.layout }}
+        GITCITY_DEMO: ${{ inputs.demo }}
+        GITCITY_DURATION: ${{ inputs.duration }}
+        GITCITY_BACKGROUND: ${{ inputs.background }}
+        GITCITY_COLOR: ${{ inputs.color }}
+        GITCITY_LABELS: ${{ inputs.show_labels }}
+        GITCITY_BRANDING: ${{ inputs.show_branding }}
+        GITCITY_ANIMATION: ${{ inputs.animation }}
+        GITCITY_OUTPUT: ${{ inputs.output_path }}
+        GITCITY_FALLBACK_OUTPUT: ${{ inputs.fallback_output_path }}
+        GITCITY_WIDTH: ${{ inputs.width }}
+        GITCITY_HEIGHT: ${{ inputs.height }}
+        GITCITY_STATS: ${{ inputs.show_stats }}
+        GITCITY_PUBLIC_URL: ${{ inputs.public_url }}
+        GITCITY_SKYLINE_OUTPUT: ${{ inputs.skyline_output_path }}
+        GITCITY_SKYLINE_THEME: ${{ inputs.skyline_theme }}
+        GITCITY_SKYLINE_ANIMATION: ${{ inputs.skyline_animation }}
+        GITCITY_WORKSPACE: ${{ github.workspace }}
+        GITCITY_ACTION_PATH: ${{ github.action_path }}
+      run: node "$GITCITY_ACTION_PATH/scripts/action-generate.mjs"

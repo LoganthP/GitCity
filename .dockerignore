@@ -1,0 +1,15 @@
+node_modules
+*/node_modules
+*/*/node_modules
+.git
+.gitignore
+dist
+*/dist
+*/*/dist
+test-results
+playwright-report
+coverage
+.vercel
+.env
+*.log
+*.tsbuildinfo
