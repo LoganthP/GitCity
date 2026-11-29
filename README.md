@@ -552,13 +552,6 @@ Released under the [MIT License](LICENSE).
 
 Built with Three.js, React Three Fiber, Hono, Octokit, Tailwind CSS, Recharts and Lucide.
 
-<br/>
-
-**Built by [Loganth](https://github.com/LoganthP)**
-
-[![GitHub](https://img.shields.io/badge/GitHub-LoganthP-181717?style=flat-square&logo=github)](https://github.com/LoganthP)
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-Loganth_P-0A66C2?style=flat-square&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/loganth-p-158667280/)
-
 ⭐ **If GitCity helped you, star the repo. Every star adds a monument to the skyline.** ⭐
 
 </div>
