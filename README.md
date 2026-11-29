@@ -544,13 +544,9 @@ Then open a Pull Request. Security issues: see [SECURITY.md](SECURITY.md).
 
 <img src="./assets/divider.svg" alt="" width="100%"/>
 
-<div align="center">
-
 ## 📄 License
 
 Released under the [MIT License](LICENSE).
-
-Built with Three.js, React Three Fiber, Hono, Octokit, Tailwind CSS, Recharts and Lucide.
 
 ⭐ **If GitCity helped you, star the repo. Every star adds a monument to the skyline.** ⭐
 
