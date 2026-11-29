@@ -548,6 +548,6 @@ Then open a Pull Request. Security issues: see [SECURITY.md](SECURITY.md).
 
 Released under the [MIT License](LICENSE).
 
+<div align ="center">
 ⭐ **If GitCity helped you, star the repo. Every star adds a monument to the skyline.** ⭐
-
 </div>
