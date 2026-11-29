@@ -1,5 +1,5 @@
 name: 'GitCity README Contribution Park Generator'
-description: 'Generates the animated 3D contribution skyline SVG plus GIF / static Contribution Park assets, writing files only when they change.'
+description: 'Generate animated SVG and GIF contribution graphics for your GitHub profile README.'
 author: 'GitCity Contributors'
 branding:
   icon: 'grid'
