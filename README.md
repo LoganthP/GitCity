@@ -45,6 +45,18 @@ Repositories become buildings. Languages become districts. Stars, forks, PRs and
 
 **GitCity** reads real GitHub data (repositories, languages, stars, forks, pull requests and your contribution calendar) and converts it into a **deterministic 3D city** you can fly through in the browser. The same data also powers **animated SVG / GIF / PNG exports** that you can drop straight into your profile README, so your GitHub page shows a live skyline that links back to your interactive city.
 
+<h3 align="center">🏙️ My GitCity Contribution Park</h3>
+
+<p align="center">
+  <a href="https://gitcity-lmte1anp3-loganthps-projects.vercel.app/city/LoganthP">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/LoganthP/LoganthP/refs/heads/main/assets/gitcity-contribution-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/LoganthP/LoganthP/refs/heads/main/assets/gitcity-contribution-light.svg" />
+      <img src="https://raw.githubusercontent.com/LoganthP/LoganthP/refs/heads/main/assets/gitcity-contribution.svg" alt="Explore LoganthP’s animated GitHub contribution park" width="900" />
+    </picture>
+  </a>
+</p>
+
 | 🏢 Repository → Building | 🌆 Language → District | ⭐ Stars → Rooftop monument | 🔥 Streak → Energy tower |
 | :---: | :---: | :---: | :---: |
 | Height and footprint come from real activity | 11 technology districts | Forks orbit as satellites | PRs appear as cranes, issues as pylons |
