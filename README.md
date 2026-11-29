@@ -419,6 +419,130 @@ flowchart LR
   F --> G
 ```
 
+## ✅ Full Walkthrough: Animated Contribution Park on Your Profile
+
+This is the complete, tested path for showing a clickable, auto-refreshing animation on your profile README (`<username>/<username>`). Replace `LoganthP` with your own username.
+
+```mermaid
+flowchart LR
+  A["1. Export SVG bundle"] --> B["2. Add to assets/"]
+  B --> C["3. Embed in README"]
+  C --> D["4. Add refresh workflow"]
+  D --> E["5. Run and verify"]
+```
+
+### 1. Add the exported SVGs to your profile repository
+
+In GitCity open **Export → Animated Contribution Park → Download SVG bundle (System, Light, Dark)**. Unzip `gitcity-<username>-svg-bundle.zip`, confirm each SVG contains animation, and copy all three into `assets/` in your profile repository.
+
+| File | Purpose |
+| --- | --- |
+| `gitcity-contribution.svg` | Automatic appearance and fallback image |
+| `gitcity-contribution-light.svg` | Light appearance |
+| `gitcity-contribution-dark.svg` | Dark appearance |
+
+### 2. Embed the animation in your README
+
+Add a section (for example under **Live Activity**) that uses a `<picture>` element to pick the light or dark SVG, with the automatic file as the fallback. Wrapping it in a link lets visitors click the animation to open your interactive city.
+
+```html
+<!-- GITCITY:START -->
+<h3 align="center">My GitCity Contribution Park</h3>
+<p align="center">
+  <a href="https://YOUR-DEPLOYED-GITCITY.vercel.app/city/LoganthP">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/gitcity-contribution-dark.svg">
+      <source media="(prefers-color-scheme: light)" srcset="./assets/gitcity-contribution-light.svg">
+      <img alt="Explore LoganthP's GitCity" src="./assets/gitcity-contribution.svg" width="100%">
+    </picture>
+  </a>
+</p>
+<!-- GITCITY:END -->
+```
+
+### 3. Add or update the refresh workflow
+
+If your profile repo already has `.github/workflows/gitcity.yml` from another renderer, replace it with the one below. It keeps the six-hour schedule and the manual **Run workflow** button, checks out GitCity, builds the renderer, fetches your current contribution calendar, regenerates all three SVGs, and commits them **only when their contents change**. If rendering fails, the previous SVGs stay in place.
+
+```yaml
+name: Update GitCity README
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'     # every 6 hours
+  workflow_dispatch:           # manual "Run workflow" button
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gitcity-readme
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout profile repository
+        uses: actions/checkout@v4
+
+      - name: Checkout GitCity renderer
+        uses: actions/checkout@v4
+        with:
+          repository: LoganthP/GitCity
+          ref: main                 # tip: pin to a commit SHA for reproducible runs
+          path: .gitcity
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup pnpm (explicit version)
+        uses: pnpm/action-setup@v4
+        with:
+          version: '12.23.0'        # match "packageManager" in GitCity's package.json
+
+      - name: Build renderer
+        working-directory: .gitcity
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @gitcity/cli... build
+
+      - name: Generate animated SVGs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITCITY_TOKEN || github.token }}
+          GITCITY_USERNAME: ${{ github.repository_owner }}
+          GITCITY_FORMAT: animated-svg
+          GITCITY_APPEARANCE_BUNDLE: 'true'      # System, Light and Dark variants
+          GITCITY_OUTPUT: assets/gitcity-contribution.svg
+          GITCITY_THEME: emerald
+          GITCITY_ANIMATION: wave
+          GITCITY_WORKSPACE: ${{ github.workspace }}
+          GITCITY_ACTION_PATH: ${{ github.workspace }}/.gitcity
+        run: node .gitcity/scripts/action-generate.mjs
+
+      - name: Commit changed SVGs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/*.svg
+          git diff --staged --quiet && echo "No changes." && exit 0
+          git commit -m "chore: refresh GitCity contribution SVGs"
+          git push
+```
+
+> [!IMPORTANT]
+> The `LoganthP/GitCity@main` composite action can fail with a pnpm version resolution error on some setups. Checking out the repo and installing an explicit pnpm version, as above, avoids that.
+
+### 4. Test it on GitHub
+
+1. Open your profile repo → **Actions → Update GitCity README → Run workflow**.
+2. Wait for the run to turn green. A commit named `chore: refresh GitCity contribution SVGs` appears only if the SVGs changed.
+3. Open your profile page and confirm that the image loads, animates, and links to `/city/<username>`.
+
+> [!NOTE]
+> The README displays the SVGs straight from GitHub, so they work without your deployment. The interactive city link needs your Vercel deployment to be **publicly accessible**. If Vercel **Deployment Protection** (Vercel Authentication) is on, anonymous visitors are redirected to sign in. Turn it off for the production domain under **Project → Settings → Deployment Protection** so everyone can open your city.
+
 ## 🐳 Docker Self-Hosting
 
 ```bash
