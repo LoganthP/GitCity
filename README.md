@@ -50,9 +50,9 @@ Repositories become buildings. Languages become districts. Stars, forks, PRs and
 <p align="center">
   <a href="https://gitcity-lmte1anp3-loganthps-projects.vercel.app/city/LoganthP">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/LoganthP/LoganthP/refs/heads/main/assets/gitcity-contribution-dark.svg" />
-      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/LoganthP/LoganthP/refs/heads/main/assets/gitcity-contribution-light.svg" />
-      <img src="https://raw.githubusercontent.com/LoganthP/LoganthP/refs/heads/main/assets/gitcity-contribution.svg" alt="Explore LoganthP’s animated GitHub contribution park" width="900" />
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/gitcity-contribution-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="./assets/gitcity-contribution-light.svg" />
+      <img src="./assets/gitcity-contribution.svg" alt="Explore LoganthP’s animated GitHub contribution park" width="900" />
     </picture>
   </a>
 </p>
