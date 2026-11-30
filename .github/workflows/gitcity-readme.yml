@@ -1,14 +1,5 @@
 name: Update GitCity README skyline
 
-# Runs in the GitCity source repository. For profile repositories, use the YAML from Export.
-# Regenerates the animated 3D contribution skyline (and Contribution Park GIF/SVG) for the
-# repository owner every 6 hours, and commits the files only when they actually change.
-#
-# Optional repository variables (Settings → Secrets and variables → Actions → Variables):
-#   GITCITY_USERNAME    GitHub user to render (defaults to the repository owner)
-#   GITCITY_PUBLIC_URL  Your deployed GitCity URL, used for the "Explore 3D city" link
-#   GITCITY_THEME       Skyline palette: auto | github | github-dark | <GitCity theme id>
-
 on:
   schedule:
     - cron: '17 */6 * * *'
@@ -19,34 +10,59 @@ permissions:
 
 concurrency:
   group: gitcity-readme
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-
-      - name: Generate GitCity README assets
-        uses: ./
+      - uses: actions/setup-node@v4
         with:
-          username: ${{ vars.GITCITY_USERNAME || github.repository_owner }}
-          format: gif
-          output_path: assets/gitcity-contribution.gif
-          fallback_output_path: assets/gitcity-contribution-static.svg
-          skyline_output_path: assets/gitcity-skyline.svg
-          skyline_theme: ${{ vars.GITCITY_THEME || 'auto' }}
-          public_url: ${{ vars.GITCITY_PUBLIC_URL }}
-          github_token: ${{ secrets.GITCITY_TOKEN || github.token }}
+          node-version: '22'
 
-      - name: Commit changed assets
+      - uses: pnpm/action-setup@v4
+        with:
+          version: '12.23.0'
+
+      - name: Build the GitCity renderer
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/
-          if git diff --staged --quiet; then
-            echo "GitCity assets unchanged — nothing to commit."
+          pnpm install --frozen-lockfile
+          pnpm --filter @gitcity/cli... build
+
+      - name: Render the animated contribution park
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITCITY_TOKEN || github.token }}
+          GITCITY_WORKSPACE: ${{ github.workspace }}
+          GITCITY_USERNAME: ${{ vars.GITCITY_USERNAME || github.repository_owner }}
+          GITCITY_LAYOUT: skyline
+          GITCITY_THEME: github-dark
+          GITCITY_FORMAT: animated-svg
+          GITCITY_ANIMATION: wave
+          GITCITY_DURATION: '9'
+          GITCITY_BACKGROUND: theme
+          GITCITY_APPEARANCE_BUNDLE: 'true'
+          GITCITY_WIDTH: '900'
+          GITCITY_HEIGHT: '558'
+          GITCITY_LABELS: 'true'
+          GITCITY_STATS: 'true'
+          GITCITY_BRANDING: 'true'
+          GITCITY_OUTPUT: assets/gitcity-contribution.svg
+          GITCITY_FALLBACK_OUTPUT: assets/gitcity-contribution-static.svg
+          GITCITY_SKYLINE_OUTPUT: assets/gitcity-skyline.svg
+          GITCITY_SKYLINE_THEME: ${{ vars.GITCITY_THEME || 'auto' }}
+          GITCITY_PUBLIC_URL: ${{ vars.GITCITY_PUBLIC_URL }}
+        run: node scripts/action-generate.mjs
+
+      - name: Commit changed SVGs
+        run: |
+          git add -- assets/gitcity-contribution{,-light,-dark,-static}.svg assets/gitcity-skyline.svg
+          if git diff --cached --quiet; then
             exit 0
           fi
-          git commit -m "chore: refresh GitCity README skyline"
-          git push
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: refresh GitCity contribution animation"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
