@@ -1,15 +1,34 @@
 # Performance Engineering
 
-## Implemented Optimizations
+## How the 3D city stays cheap
 
-- **Instanced Rendering**: Buildings, rooftops, star monuments, and 371+ Calendar Park tiles are rendered via `THREE.InstancedMesh` batches rather than individual React/Three meshes.
-- **On-Demand Idle Frame Loop**: `<Canvas frameloop="demand" />` eliminates idle GPU spinning when the user is not orbiting, flying over, walking in first-person, or running weather animations.
-- **Visibility Pausing**: Animation loops pause automatically when `document.hidden` is true.
-- **Route & Bundle Splitting**: `LazyCityScene3D` is code-split via `React.lazy`, keeping `three` and `@react-three/*` out of the initial landing page bundle (`three-vendor` chunk).
-- **Large Profile Aggregation**: Profiles exceeding the building threshold aggregate tail repositories per district while reporting exact `representedRepositories` counts.
-- **Quality Presets**: `battery`, `low`, `balanced`, `high`, and `ultra` control DPR, shadow map resolution, antialiasing, and bounded particle counts, with automatic hardware/mobile recommendation.
-- **Resource Disposal**: `disposeObject3D` cleans up geometries and materials when unmounting or switching cities.
+- **One material, few draw calls.** Every facade, roof, vehicle, tree and lamp uses a single "city material". A vertex attribute says which surface a triangle is (curtain wall, brick, foliage, lamp…), so whole districts render in one call. The demo city takes 53 draw calls per frame on the Low preset (previously 150).
+- **Merged repository models.** Each repository has its own generated model. Models are merged per district into a massing batch and a detail batch; hovering, selecting and the timeline only rewrite a few texels of a small state texture.
+- **Instanced scenery.** Surrounding blocks (14 models), trees, lamps, benches, vehicles, pedestrians, cranes and calendar tiles are `InstancedMesh` batches.
+- **Level of detail.** Balconies, fins, fire escapes and rooftop plant live in the detail batch and are culled beyond the preset's `lodDistance`. Forest trees always use the light model. Profiles above 260 buildings keep massing only.
+- **Streets are one texture.** The street plan is painted once into a mask; the terrain shader turns it into asphalt, paving, kerbs and markings. Street-light pools are baked, so hundreds of lamps cost no light sources.
+- **Box picking.** Raycasts test an invisible `InstancedMesh` of boxes, never the detailed models.
+- **No React work per frame.** Animation mutates refs, uniforms and instance matrices only.
+- **Fitted shadows.** The shadow frustum follows the view distance and is refreshed every *n*-th frame per preset.
+- **Adaptive resolution.** Sustained low frame rates lower the render resolution in steps, with a cool-down and a remembered ceiling so it does not oscillate.
+- **On-demand idle loop.** With motion switched off, frames are only drawn when something changes. Hidden tabs pause.
+- **Code splitting.** The 3D scene, post-processing and GLB export are separate chunks. Battery and Low never download post-processing or the surface scans.
+- **Resource disposal.** Every component disposes the geometries, textures, materials and render targets it created.
 
-## Measuring Production Bundle & Runtime
+## Quality presets
 
-Run `pnpm build` to inspect actual generated Vite chunk sizes under `apps/web/dist/assets/`.
+| | Battery | Low | Balanced | High | Ultra |
+|---|---|---|---|---|---|
+| Shading | Lambert | Lambert | PBR | PBR | PBR |
+| Interiors, scanned detail | – | – | ✓ | ✓ | ✓ |
+| Shadow map | – | – | 1024 | 2048 | 4096 |
+| Bloom, filmic grade | – | – | ✓ | ✓ | ✓ |
+| Ambient occlusion | – | – | – | ✓ | ✓ |
+| Planar water reflections | – | – | – | 768 px | 1280 px |
+| Vehicles / pedestrians | 0 / 0 | 26 / 0 | 60 / 70 | 100 / 150 | 150 / 260 |
+
+Browsers without GPU acceleration (SwiftShader, llvmpipe, Microsoft Basic Render) get an economy variant of Battery and Low.
+
+## Measuring
+
+Run `pnpm build` to inspect chunk sizes under `apps/web/dist/assets/`. The live frame rate is shown in the appearance menu of the city explorer.

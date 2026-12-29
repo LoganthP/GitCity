@@ -5,6 +5,9 @@ import * as THREE from 'three';
 import { computeMonthMarkers, getLevelColor } from '@gitcity/renderer-svg';
 import type { CalendarParkTile } from '@gitcity/shared-types';
 import type { ThemeManifest } from '@gitcity/theme-sdk';
+import { buildTreeGeometry, GeometryBuilder, SURFACE } from '@gitcity/renderer-3d';
+import type { CityWorld } from './cityWorld.js';
+import { Instances, useOwnedGeometry } from './Instances.js';
 import type { ParkAnimationMode } from '../stores/cityStore.js';
 
 interface CalendarPark3DProps {
@@ -15,6 +18,7 @@ interface CalendarPark3DProps {
     available: boolean;
     tiles: CalendarParkTile[];
   };
+  world: CityWorld;
   theme: ThemeManifest;
   showLabels: boolean;
   showDecorations: boolean;
@@ -29,6 +33,7 @@ interface CalendarPark3DProps {
 
 export function CalendarPark3D({
   park,
+  world,
   theme,
   showLabels,
   showDecorations,
@@ -43,8 +48,6 @@ export function CalendarPark3D({
   const tileMeshRef = useRef<THREE.InstancedMesh>(null);
   const capMeshRef = useRef<THREE.InstancedMesh>(null);
   const beaconMeshRef = useRef<THREE.InstancedMesh>(null);
-  const treeCanopyRef = useRef<THREE.InstancedMesh>(null);
-  const treeTrunkRef = useRef<THREE.InstancedMesh>(null);
 
   const [hoveredTile, setHoveredTile] = useState<CalendarParkTile | null>(null);
   const { invalidate } = useThree();
@@ -56,22 +59,18 @@ export function CalendarPark3D({
   const tileGeo = useMemo(() => new THREE.BoxGeometry(0.84, 1, 0.84), []);
   const capGeo = useMemo(() => new THREE.BoxGeometry(0.74, 0.08, 0.74), []);
   const beaconGeo = useMemo(() => new THREE.OctahedronGeometry(0.24, 0), []);
-  const trunkGeo = useMemo(() => new THREE.CylinderGeometry(0.08, 0.11, 0.75, 5), []);
-  const canopyGeo = useMemo(() => {
-    if (theme.environment.treeStyle === 'pine') return new THREE.ConeGeometry(0.45, 1.15, 6);
-    if (theme.environment.treeStyle === 'voxel') return new THREE.BoxGeometry(0.7, 0.7, 0.7);
-    return new THREE.IcosahedronGeometry(0.48, 0);
-  }, [theme.environment.treeStyle]);
+  const treeGeo = useOwnedGeometry(
+    () => buildTreeGeometry(theme.environment.treeStyle, 1, 1),
+    [theme.environment.treeStyle],
+  );
 
   useEffect(() => {
     return () => {
       tileGeo.dispose();
       capGeo.dispose();
       beaconGeo.dispose();
-      trunkGeo.dispose();
-      canopyGeo.dispose();
     };
-  }, [tileGeo, capGeo, beaconGeo, trunkGeo, canopyGeo]);
+  }, [tileGeo, capGeo, beaconGeo]);
 
   // Reset construction/year-transition animation smoothly when dataset or mode changes
   useEffect(() => {
@@ -109,32 +108,37 @@ export function CalendarPark3D({
     return pts;
   }, [park.origin.x, park.origin.z, park.width, park.depth, showDecorations, theme.environment.treeStyle]);
 
-  // Populate perimeter trees
-  useEffect(() => {
-    const trunks = treeTrunkRef.current;
-    const canopies = treeCanopyRef.current;
-    if (!trunks || !canopies || borderTrees.length === 0) return;
-    const mat = new THREE.Matrix4();
-    const pos = new THREE.Vector3();
-    const quat = new THREE.Quaternion();
-    const scale = new THREE.Vector3(1, 1, 1);
+  const terraceGeo = useOwnedGeometry(() => {
+    const w = Math.max(24, park.width);
+    const d = Math.max(7, park.depth);
+    const cx = park.origin.x + w / 2 - 0.5;
+    const cz = park.origin.z + d / 2 - 0.5;
+    const { paving, grass, asphalt } = world.palette;
+    // The tile bed ends where recorded weeks end; the rest of the park stays lawn.
+    const lastWeek = park.tiles.reduce((m, t) => Math.max(m, t.weekIndex), 0);
+    const bedW = Math.min(w + 1.4, (lastWeek + 1) * 1.05 + 1.4);
+    const b = new GeometryBuilder();
+    b.surface(SURFACE.solid, [paving.r, paving.g, paving.b]);
+    b.box(cx, -0.02, cz, w + 5.2, 0.12, d + 5.2);
+    b.surface(SURFACE.solid, [grass.r, grass.g, grass.b]);
+    b.box(cx, 0.04, cz, w + 3.4, 0.14, d + 3.4);
+    b.surface(SURFACE.solid, [asphalt.r, asphalt.g, asphalt.b]);
+    b.box(park.origin.x - 1.2 + bedW / 2, 0.05, cz, bedW, 0.14, d + 1.4);
+    return b.build();
+  }, [park, world.palette]);
 
-    borderTrees.forEach(([tx, tz], i) => {
-      pos.set(tx, 0.45, tz);
-      mat.compose(pos, quat, scale);
-      trunks.setMatrixAt(i, mat);
-
-      const s = 0.85 + ((i * 37) % 10) * 0.03;
-      pos.set(tx, 1.15, tz);
-      scale.set(s, s, s);
-      mat.compose(pos, quat, scale);
-      canopies.setMatrixAt(i, mat);
-    });
-    trunks.count = borderTrees.length;
-    canopies.count = borderTrees.length;
-    trunks.instanceMatrix.needsUpdate = true;
-    canopies.instanceMatrix.needsUpdate = true;
-  }, [borderTrees]);
+  const treeSpots = useMemo(
+    () =>
+      borderTrees.map(([x, z], i) => ({
+        x,
+        y: 0.16,
+        z,
+        yaw: i * 1.7,
+        scale: 0.85 + ((i * 37) % 10) * 0.03,
+        color: world.palette.foliage[i % world.palette.foliage.length],
+      })),
+    [borderTrees, world.palette],
+  );
 
   // Apply tile colors when theme, tiles, or selection changes
   useEffect(() => {
@@ -278,7 +282,7 @@ export function CalendarPark3D({
       <group position={[park.origin.x + 12, 0.1, park.origin.z + 3]}>
         <mesh receiveShadow>
           <boxGeometry args={[24, 0.24, 7.5]} />
-          <meshStandardMaterial color={theme.palette.parkBase} roughness={0.85} />
+          <meshStandardMaterial color={world.palette.grass} roughness={0.95} />
         </mesh>
         {showLabels && (
           <SceneLabel
@@ -293,9 +297,7 @@ export function CalendarPark3D({
   }
 
   const parkW = Math.max(24, park.width);
-  const parkD = Math.max(7, park.depth);
   const centerX = park.origin.x + parkW / 2 - 0.5;
-  const centerZ = park.origin.z + parkD / 2 - 0.5;
 
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
@@ -324,20 +326,8 @@ export function CalendarPark3D({
 
   return (
     <group name="contribution-calendar-park">
-      {/* Stepped stone/terrace park plinth */}
-      <mesh position={[centerX, 0.04, centerZ]} receiveShadow>
-        <boxGeometry args={[parkW + 5.2, 0.12, parkD + 5.2]} />
-        <meshStandardMaterial color={theme.palette.groundSecondary} roughness={0.9} />
-      </mesh>
-      <mesh position={[centerX, 0.11, centerZ]} receiveShadow>
-        <boxGeometry args={[parkW + 3.4, 0.14, parkD + 3.4]} />
-        <meshStandardMaterial color={theme.palette.parkBase} roughness={0.85} />
-      </mesh>
-      {/* Inner pedestrian promenade border */}
-      <mesh position={[centerX, 0.12, centerZ]} receiveShadow>
-        <boxGeometry args={[parkW + 1.4, 0.14, parkD + 1.4]} />
-        <meshStandardMaterial color={theme.palette.roadMarking} roughness={0.78} opacity={0.45} />
-      </mesh>
+      {/* Stone terrace, lawn and dark tile bed */}
+      <mesh geometry={terraceGeo} material={world.materials.solid} receiveShadow />
 
       {/* Miniature entry bridge on north side of the park */}
       <group position={[centerX, 0.18, park.origin.z - 2.3]}>
@@ -369,7 +359,7 @@ export function CalendarPark3D({
           roughness={0.48}
           metalness={0.14}
           emissive={theme.palette.accent}
-          emissiveIntensity={0.08 + windowGlowFactor * 0.12}
+          emissiveIntensity={0.02 + windowGlowFactor * windowGlowFactor * 0.13}
         />
       </instancedMesh>
 
@@ -380,7 +370,7 @@ export function CalendarPark3D({
         castShadow
         receiveShadow
       >
-        <meshStandardMaterial roughness={0.35} metalness={0.18} />
+        <meshStandardMaterial roughness={0.25} metalness={0.2} />
       </instancedMesh>
 
       {/* Milestone diamond beacons for peak contribution days */}
@@ -400,23 +390,15 @@ export function CalendarPark3D({
       )}
 
       {/* Perimeter garden trees */}
-      {borderTrees.length > 0 && (
-        <>
-          <instancedMesh
-            ref={treeTrunkRef}
-            args={[trunkGeo, undefined, borderTrees.length]}
-          >
-            <meshStandardMaterial color="#7C5E48" roughness={0.9} />
-          </instancedMesh>
-          <instancedMesh
-            ref={treeCanopyRef}
-            args={[canopyGeo, undefined, borderTrees.length]}
-            castShadow
-          >
-            <meshStandardMaterial color={theme.palette.foliage} roughness={0.78} />
-          </instancedMesh>
-        </>
-      )}
+      <Instances
+        name="park-trees"
+        geometry={treeGeo}
+        material={world.materials.sway}
+        depthMaterial={world.materials.swayDepth}
+        spots={treeSpots}
+        castShadow
+        receiveShadow
+      />
 
       {/* Floating Month Labels along park rim */}
       {showLabels &&

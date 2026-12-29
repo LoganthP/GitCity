@@ -46,7 +46,7 @@ if (webDistDir) {
   });
 }
 
-serve(
+const server = serve(
   {
     fetch: app.fetch,
     port: config.port,
@@ -63,3 +63,14 @@ serve(
     );
   },
 );
+
+server.on('error', (err: NodeJS.ErrnoException) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(
+      `Port ${config.port} is already used by another program. Set a free PORT in .env (for example PORT=8787) and start GitCity again.`,
+    );
+  } else {
+    console.error(err);
+  }
+  process.exit(1);
+});

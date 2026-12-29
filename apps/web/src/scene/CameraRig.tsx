@@ -12,7 +12,11 @@ import {
   computeSafeFocusPose,
   computeZoomLimits,
   type CameraViewMode,
+  easeFlight,
+  flightDuration,
+  sampleCameraFlight,
   type CinematicTourType,
+  type UrbanLayout,
 } from '@gitcity/renderer-3d';
 import type { CityModel } from '@gitcity/shared-types';
 import type { CameraCommand } from '../stores/cityStore.js';
@@ -21,6 +25,7 @@ type OrbitControlsImpl = ComponentRef<typeof OrbitControls>;
 
 interface CameraRigProps {
   city: CityModel;
+  layout: UrbanLayout;
   cameraMode: CameraViewMode;
   orthographic: boolean;
   cameraCommand: CameraCommand | null;
@@ -32,8 +37,15 @@ interface CameraRigProps {
   onFpsSample?: (fps: number) => void;
 }
 
+interface CameraFlight {
+  from: { position: THREE.Vector3; target: THREE.Vector3; zoom: number };
+  elapsed: number;
+  duration: number;
+}
+
 export function CameraRig({
   city,
+  layout,
   cameraMode,
   orthographic,
   cameraCommand,
@@ -53,7 +65,10 @@ export function CameraRig({
   const desiredPos = useRef(new THREE.Vector3(45, 38, 45));
   const desiredTarget = useRef(new THREE.Vector3(0, 2, 0));
   const desiredOrthoZoom = useRef(9);
-  const transitioning = useRef(false);
+  const flight = useRef<CameraFlight | null>(null);
+  const pose = useMemo(() => ({ position: new THREE.Vector3(), target: new THREE.Vector3() }), []);
+  const animationsRef = useRef(animationsEnabled);
+  animationsRef.current = animationsEnabled;
   const savedBeforeTour = useRef<{
     pos: THREE.Vector3;
     target: THREE.Vector3;
@@ -69,22 +84,64 @@ export function CameraRig({
     orthoZoom: 9,
   });
 
+  /** Flies from wherever the camera is now to the desired pose. */
+  const startFlight = (seconds?: number) => {
+    const controls = controlsRef.current;
+    const from = {
+      position: camera.position.clone(),
+      target: controls ? controls.target.clone() : lastPose.current.target.clone(),
+      zoom: (camera as THREE.OrthographicCamera).isOrthographicCamera
+        ? (camera as THREE.OrthographicCamera).zoom
+        : desiredOrthoZoom.current,
+    };
+    flight.current = {
+      from,
+      elapsed: 0,
+      duration: animationsRef.current ? seconds ?? flightDuration(from.position, desiredPos.current) : 0,
+    };
+    invalidate();
+  };
+
   const lastFramedKeyRef = useRef<string>('');
   const lastCommandNonceRef = useRef<number>(0);
   const keysPressed = useRef(new Set<string>());
   const tourProgressRef = useRef(0);
+  const tourBlend = useRef(0);
+
+  const keepAboveGround = () => {
+    const floor = layout.heightAt(camera.position.x, camera.position.z) + 0.75;
+    if (camera.position.y < floor) camera.position.y = floor;
+  };
   const fpsFramesRef = useRef(0);
   const fpsElapsedRef = useRef(0);
 
   // Build Catmull-Rom spline tour paths for cinematic tours
   const tourCurves = useMemo(() => {
-    const wp = buildCinematicTourWaypoints(cinematicTourType, city, cityBounds);
-    if (wp.positions.length < 2) return null;
-    return {
-      posCurve: new THREE.CatmullRomCurve3(wp.positions, wp.closed, 'catmullrom', 0.5),
-      targetCurve: new THREE.CatmullRomCurve3(wp.lookTargets, wp.closed, 'catmullrom', 0.5),
+    let { positions, lookTargets, closed } = buildCinematicTourWaypoints(cinematicTourType, city, cityBounds);
+    if (cinematicTourType === 'ground_level') {
+      // Real street level: ride along an actual traffic lane, looking down the road.
+      const lane = layout.lanes.find((l) => l.kind === 'avenue') ?? layout.lanes[0];
+      if (lane) {
+        const every = Math.max(1, Math.round(lane.points.length / 60));
+        const path = lane.points.filter((_, i) => i % every === 0);
+        const eye = 1.15;
+        positions = path.map((p) => new THREE.Vector3(p.x, p.y + eye, p.z));
+        lookTargets = path.map((_, i) => {
+          const q = path[(i + 4) % path.length]!;
+          return new THREE.Vector3(q.x, q.y + eye + 0.35, q.z);
+        });
+        closed = true;
+      }
+    }
+    if (positions.length < 2) return null;
+    const curve = (points: THREE.Vector3[]) => {
+      const c = new THREE.CatmullRomCurve3(points, closed, 'centripetal');
+      c.arcLengthDivisions = 400;
+      return c;
     };
-  }, [cinematicTourType, city, cityBounds]);
+    const posCurve = curve(positions);
+    return { posCurve, targetCurve: curve(lookTargets), length: posCurve.getLength() };
+  }, [cinematicTourType, city, cityBounds, layout]);
 
   // Initial fit-to-city ONLY when user or layout geometry changes (never on theme change!)
   const cityLayoutKey = `${city.username.toLowerCase()}:${city.seed}:${city.buildings.length}:${Math.round(
@@ -96,7 +153,19 @@ export function CameraRig({
     lastFramedKeyRef.current = cityLayoutKey;
 
     const pose = computeCameraPresetPose(cameraMode, cityBounds, size.width, size.height);
-    camera.position.set(pose.position.x, pose.position.y, pose.position.z);
+    // Opening shot: start wide and off-axis, then settle into the hero composition.
+    const intro =
+      animationsRef.current && !orthographic && (cameraMode === 'isometric' || cameraMode === 'perspective');
+    const opening = new THREE.Vector3(
+      pose.position.x - pose.target.x,
+      pose.position.y - pose.target.y,
+      pose.position.z - pose.target.z,
+    );
+    if (intro) {
+      opening.applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.62).multiplyScalar(1.34);
+      opening.y *= 1.25;
+    }
+    camera.position.set(pose.target.x + opening.x, pose.target.y + opening.y, pose.target.z + opening.z);
     desiredPos.current.set(pose.position.x, pose.position.y, pose.position.z);
     desiredTarget.current.set(pose.target.x, pose.target.y, pose.target.z);
     const orthoFit = pose.orthoZoom ?? computeOrthoFitZoom(cityBounds, size.width, size.height);
@@ -114,7 +183,8 @@ export function CameraRig({
     lastPose.current.pos.copy(camera.position);
     lastPose.current.target.set(pose.target.x, pose.target.y, pose.target.z);
     lastPose.current.orthoZoom = orthoFit;
-    transitioning.current = false;
+    if (intro) startFlight(4.6);
+    else flight.current = null;
     invalidate();
   }, [cityLayoutKey, cameraMode, cityBounds, size.width, size.height, camera, invalidate]);
 
@@ -168,7 +238,8 @@ export function CameraRig({
         };
       }
       tourProgressRef.current = 0;
-    } else if (savedBeforeTour.current && controlsRef.current && !transitioning.current) {
+      tourBlend.current = 0;
+    } else if (savedBeforeTour.current && controlsRef.current && !flight.current) {
       savedBeforeTour.current = null;
     }
   }, [cameraMode, camera]);
@@ -180,33 +251,26 @@ export function CameraRig({
     const controls = controlsRef.current;
 
     if (cameraCommand.type === 'zoom_in' || cameraCommand.type === 'zoom_out') {
-      transitioning.current = false;
-      const targetVec = controls ? controls.target : desiredTarget.current;
-      const isOrtho = Boolean((camera as THREE.OrthographicCamera).isOrthographicCamera);
-      const currentOrthoZoom = isOrtho ? (camera as THREE.OrthographicCamera).zoom : desiredOrthoZoom.current;
-
+      // Repeated clicks accumulate from the pose already being approached.
+      const inFlight = flight.current !== null;
+      if (!inFlight) {
+        desiredPos.current.copy(camera.position);
+        desiredTarget.current.copy(controls ? controls.target : lastPose.current.target);
+        if ((camera as THREE.OrthographicCamera).isOrthographicCamera) {
+          desiredOrthoZoom.current = (camera as THREE.OrthographicCamera).zoom;
+        }
+      }
       const stepped = applyZoomStep({
-        orthographic: isOrtho,
-        cameraPosition: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
-        target: { x: targetVec.x, y: targetVec.y, z: targetVec.z },
-        orthoZoom: currentOrthoZoom,
+        orthographic: Boolean((camera as THREE.OrthographicCamera).isOrthographicCamera),
+        cameraPosition: desiredPos.current,
+        target: desiredTarget.current,
+        orthoZoom: desiredOrthoZoom.current,
         stepDelta: cameraCommand.type === 'zoom_in' ? 1 : -1,
         limits,
       });
-
-      if (isOrtho) {
-        const orthoCam = camera as THREE.OrthographicCamera;
-        orthoCam.zoom = stepped.orthoZoom;
-        orthoCam.updateProjectionMatrix();
-        desiredOrthoZoom.current = stepped.orthoZoom;
-        lastPose.current.orthoZoom = stepped.orthoZoom;
-      } else {
-        camera.position.set(stepped.position.x, stepped.position.y, stepped.position.z);
-        desiredPos.current.copy(camera.position);
-        lastPose.current.pos.copy(camera.position);
-      }
-      controls?.update();
-      invalidate();
+      desiredPos.current.set(stepped.position.x, stepped.position.y, stepped.position.z);
+      desiredOrthoZoom.current = stepped.orthoZoom;
+      startFlight(0.55);
       return;
     }
 
@@ -223,8 +287,7 @@ export function CameraRig({
       if ((camera as THREE.OrthographicCamera).isOrthographicCamera) {
         desiredOrthoZoom.current = Math.min(limits.maxOrthoZoom, Math.max(14, computeOrthoFitZoom(cityBounds, size.width, size.height) * 2.2));
       }
-      transitioning.current = true;
-      invalidate();
+      startFlight();
       return;
     }
 
@@ -237,15 +300,21 @@ export function CameraRig({
     desiredTarget.current.set(pose.target.x, pose.target.y, pose.target.z);
     desiredOrthoZoom.current =
       pose.orthoZoom ?? computeOrthoFitZoom(cityBounds, size.width, size.height);
-    transitioning.current = true;
-    invalidate();
-  }, [cameraCommand, camera, cameraMode, cityBounds, limits, size.width, size.height, invalidate]);
+    if (targetMode === 'first_person') {
+      const street = streetView(layout);
+      if (street) {
+        desiredPos.current.copy(street.position);
+        desiredTarget.current.copy(street.target);
+      }
+    }
+    startFlight();
+  }, [cameraCommand, camera, cameraMode, cityBounds, layout, limits, size.width, size.height, invalidate]);
 
   // Interrupt transitions & cinematic mode immediately when user interacts via wheel/touch
   useEffect(() => {
     const dom = gl.domElement;
     const cancelAutoMotion = () => {
-      transitioning.current = false;
+      flight.current = null;
       if (cameraMode === 'cinematic') {
         onInterruptCinematic();
       }
@@ -296,43 +365,48 @@ export function CameraRig({
       }
     }
 
-    if (transitioning.current) {
-      const alpha = animationsEnabled ? Math.min(1, delta * 5.2) : 1;
-      camera.position.lerp(desiredPos.current, alpha);
-      controls.target.lerp(desiredTarget.current, alpha);
+    const active = flight.current;
+    if (active) {
+      active.elapsed += delta;
+      const t = active.duration > 0 ? Math.min(1, active.elapsed / active.duration) : 1;
+      sampleCameraFlight(
+        active.from,
+        { position: desiredPos.current, target: desiredTarget.current },
+        t,
+        pose,
+      );
+      controls.target.copy(pose.target);
+      camera.position.copy(pose.position);
+      keepAboveGround();
 
       if ((camera as THREE.OrthographicCamera).isOrthographicCamera) {
         const orthoCam = camera as THREE.OrthographicCamera;
-        orthoCam.zoom += (desiredOrthoZoom.current - orthoCam.zoom) * alpha;
+        orthoCam.zoom = active.from.zoom + (desiredOrthoZoom.current - active.from.zoom) * easeFlight(t);
         orthoCam.updateProjectionMatrix();
         lastPose.current.orthoZoom = orthoCam.zoom;
       }
-
+      if (t >= 1) flight.current = null;
       controls.update();
       lastPose.current.pos.copy(camera.position);
       lastPose.current.target.copy(controls.target);
       invalidate();
-
-      if (
-        camera.position.distanceTo(desiredPos.current) < 0.25 &&
-        controls.target.distanceTo(desiredTarget.current) < 0.25
-      ) {
-        camera.position.copy(desiredPos.current);
-        controls.target.copy(desiredTarget.current);
-        controls.update();
-        transitioning.current = false;
-      }
       return;
     }
 
     if (cameraMode === 'cinematic' && cinematicPlaying && animationsEnabled && tourCurves) {
-      const durationSec = Math.max(12, 34 / Math.max(0.25, cinematicSpeed));
+      // Cruise speed follows path length, so short street rides and wide orbits both feel measured.
+      const pace = cinematicTourType === 'ground_level' ? 3.4 : Math.max(5, cityBounds.radius * 0.11);
+      const durationSec = Math.max(16, tourCurves.length / pace) / Math.max(0.25, cinematicSpeed);
       tourProgressRef.current = (tourProgressRef.current + delta / durationSec) % 1;
       const u = tourProgressRef.current;
       const nextPos = tourCurves.posCurve.getPointAt(u);
       const nextTarget = tourCurves.targetCurve.getPointAt(u);
-      camera.position.lerp(nextPos, Math.min(1, delta * 3.5));
-      controls.target.lerp(nextTarget, Math.min(1, delta * 3.5));
+      // Glide onto the rail first, then track it tightly.
+      tourBlend.current = Math.min(1, tourBlend.current + delta / 3.2);
+      const follow = 1 - Math.exp(-delta * (0.8 + easeFlight(tourBlend.current) * 7));
+      camera.position.lerp(nextPos, follow);
+      controls.target.lerp(nextTarget, follow);
+      keepAboveGround();
       controls.update();
       lastPose.current.pos.copy(camera.position);
       lastPose.current.target.copy(controls.target);
@@ -356,7 +430,7 @@ export function CameraRig({
       if (keysPressed.current.has('a') || keysPressed.current.has('arrowleft')) move.sub(right);
 
       if (move.lengthSq() > 0) {
-        move.normalize().multiplyScalar(delta * 20);
+        move.normalize().multiplyScalar(delta * (keysPressed.current.has('shift') ? 14 : 6));
         camera.position.add(move);
         controls.target.add(move);
         const clamped = clampOrbitTarget(controls.target, cityBounds);
@@ -378,15 +452,17 @@ export function CameraRig({
       ref={controlsRef}
       makeDefault
       enableDamping
-      dampingFactor={0.08}
-      minDistance={limits.minDistance}
+      dampingFactor={0.055}
+      minDistance={cameraMode === 'first_person' ? 0.5 : limits.minDistance}
       maxDistance={limits.maxDistance}
       minZoom={limits.minOrthoZoom}
       maxZoom={limits.maxOrthoZoom}
-      maxPolarAngle={Math.PI / 2 - 0.04}
+      maxPolarAngle={cameraMode === 'first_person' ? Math.PI * 0.68 : Math.PI / 2 - 0.035}
+      zoomSpeed={0.85}
+      rotateSpeed={0.75}
       screenSpacePanning={false}
       onStart={() => {
-        transitioning.current = false;
+        flight.current = null;
         if (cameraMode === 'cinematic') {
           onInterruptCinematic();
         }
@@ -402,6 +478,7 @@ export function CameraRig({
           ) {
             controls.target.set(clamped.x, clamped.y, clamped.z);
           }
+          keepAboveGround();
           lastPose.current.pos.copy(camera.position);
           lastPose.current.target.copy(controls.target);
           if ((camera as THREE.OrthographicCamera).isOrthographicCamera) {
@@ -412,4 +489,16 @@ export function CameraRig({
       }}
     />
   );
+}
+
+/** A pavement viewpoint on the first avenue, looking towards the civic plaza. */
+function streetView(layout: UrbanLayout): { position: THREE.Vector3; target: THREE.Vector3 } | null {
+  const street = layout.streets.find((s) => s.id.startsWith('avenue-')) ?? layout.streets[0];
+  if (!street || street.points.length < 2) return null;
+  const outer = Math.max(1, Math.floor(street.points.length * 0.86));
+  const a = street.points[outer]!;
+  const b = street.points[Math.max(0, outer - 1)]!;
+  const dir = new THREE.Vector3(b.x - a.x, 0, b.z - a.z).normalize();
+  const position = new THREE.Vector3(a.x, 0.95, a.z);
+  return { position, target: position.clone().addScaledVector(dir, 3).setY(1.15) };
 }

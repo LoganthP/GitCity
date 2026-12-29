@@ -39,6 +39,9 @@ export interface CameraZoomLimits {
   maxOrthoZoom: number;
 }
 
+/** Slightly long lens: compresses the skyline and keeps verticals calm. */
+export const CITY_CAMERA_FOV = 36;
+
 export interface CameraPose {
   position: { x: number; y: number; z: number };
   target: { x: number; y: number; z: number };
@@ -116,7 +119,7 @@ export function computeZoomLimits(bounds: CitySceneBounds): CameraZoomLimits {
 
 export function computeFitDistance(
   bounds: CitySceneBounds,
-  fovDeg = 42,
+  fovDeg = CITY_CAMERA_FOV,
   aspect = 1.6,
 ): number {
   const limits = computeZoomLimits(bounds);
@@ -146,7 +149,7 @@ export function computeCameraPresetPose(
   viewportHeight = 800,
 ): CameraPose {
   const aspect = Math.max(0.5, viewportWidth / Math.max(1, viewportHeight));
-  const dist = computeFitDistance(bounds, 42, aspect);
+  const dist = computeFitDistance(bounds, CITY_CAMERA_FOV, aspect);
   const orthoZoom = computeOrthoFitZoom(bounds, viewportWidth, viewportHeight);
   const cx = bounds.center.x;
   const cy = Math.max(1.5, bounds.maxY * 0.16);
@@ -154,21 +157,23 @@ export function computeCameraPresetPose(
 
   if (mode === 'topdown') {
     return {
-      position: { x: cx + 0.01, y: Math.max(55, dist * 1.12), z: cz + 0.01 },
+      // Tiny southward offset: settles north-up, matching the mini-map.
+      position: { x: cx, y: Math.max(55, dist * 1.12), z: cz + 0.05 },
       target: { x: cx, y: 0, z: cz },
       orthoZoom,
     };
   }
 
+  // Low skylines need a higher vantage point, tall ones read best from a lower angle.
+  const slenderness = Math.min(1, bounds.maxY / Math.max(24, bounds.radius * 0.55));
+
   if (mode === 'perspective') {
-    const dir = new THREE.Vector3(0.56, 0.34, 0.82).normalize();
+    // Low waterfront approach: skyline against the sky.
+    const dir = new THREE.Vector3(0.3, 0.17 + (1 - slenderness) * 0.06, 0.94).normalize();
+    const reach = dist * 0.6;
     return {
-      position: {
-        x: cx + dir.x * dist * 0.92,
-        y: cy + dir.y * dist * 0.92,
-        z: cz + dir.z * dist * 0.92,
-      },
-      target: { x: cx, y: cy, z: cz },
+      position: { x: cx + dir.x * reach, y: cy + dir.y * reach, z: cz + dir.z * reach },
+      target: { x: cx - bounds.width * 0.03, y: Math.max(2.5, bounds.maxY * 0.26), z: cz - bounds.depth * 0.08 },
       orthoZoom,
     };
   }
@@ -176,21 +181,23 @@ export function computeCameraPresetPose(
   if (mode === 'first_person') {
     const startZ = Math.min(bounds.maxZ * 0.45, 22);
     return {
-      position: { x: 0, y: 3.0, z: startZ },
-      target: { x: 0, y: 3.0, z: Math.min(0, startZ - 14) },
+      position: { x: 0, y: 1.3, z: startZ },
+      target: { x: 0, y: 1.6, z: startZ - 3 },
       orthoZoom,
     };
   }
 
-  // Isometric / overview / cinematic starting frame
-  const isoDir = new THREE.Vector3(0.68, 0.56, 0.68).normalize();
+  // Hero aerial: water in the foreground, repository towers mid-frame, hills and sky behind.
+  const pitch = 0.315 + (1 - slenderness) * 0.13;
+  const azimuth = 0.92;
+  const reach = dist * (0.6 + (aspect < 1 ? 0.16 : 0));
   return {
     position: {
-      x: cx + isoDir.x * dist,
-      y: cy + isoDir.y * dist,
-      z: cz + isoDir.z * dist,
+      x: cx + Math.cos(pitch) * Math.cos(azimuth) * reach,
+      y: cy + Math.sin(pitch) * reach,
+      z: cz + Math.cos(pitch) * Math.sin(azimuth) * reach,
     },
-    target: { x: cx, y: cy, z: cz },
+    target: { x: cx + bounds.width * 0.02, y: cy, z: cz - bounds.depth * 0.02 },
     orthoZoom,
   };
 }
@@ -210,7 +217,7 @@ export function computeSafeFocusPose(
   const targetY = Math.max(1.2, objectHeight * 0.42);
   const safeDist = Math.max(
     Math.max(16, limits.minDistance * 1.35),
-    Math.min(limits.maxDistance * 0.58, objectHeight * 1.35 + footprintRadius * 2.6 + 8),
+    Math.min(limits.maxDistance * 0.58, objectHeight * 1.95 + footprintRadius * 2.4 + 8),
   );
 
   // Preserve viewer azimuth while ensuring comfortable elevated pitch
@@ -220,7 +227,7 @@ export function computeSafeFocusPose(
     const dz = currentCameraPos.z - point.z;
     const horiz = Math.hypot(dx, dz);
     if (horiz > 0.5) {
-      dir = new THREE.Vector3(dx / horiz, 0.58, dz / horiz).normalize();
+      dir = new THREE.Vector3(dx / horiz, 0.44, dz / horiz).normalize();
     }
   }
 
@@ -228,7 +235,7 @@ export function computeSafeFocusPose(
     target: { x: point.x, y: targetY, z: point.z },
     position: {
       x: point.x + dir.x * safeDist,
-      y: Math.max(objectHeight + 6, targetY + dir.y * safeDist),
+      y: Math.max(objectHeight + 2.5, targetY + dir.y * safeDist),
       z: point.z + dir.z * safeDist,
     },
   };
@@ -409,7 +416,28 @@ export function buildCinematicTourWaypoints(
     };
   }
 
-  // overview / isometric_flyover / orbit_showcase
+  if (tourType === 'overview') {
+    // Establishing shot: skim the water, climb over the skyline, drift past the towers, return.
+    const r = bounds.radius;
+    const top = bounds.maxY;
+    const shot = (a: number, dist: number, y: number, lookA: number, lookR: number, lookY: number) => ({
+      p: new THREE.Vector3(cx + Math.cos(a) * r * dist, y, cz + Math.sin(a) * r * dist),
+      t: new THREE.Vector3(cx + Math.cos(lookA) * r * lookR, lookY, cz + Math.sin(lookA) * r * lookR),
+    });
+    const shots = [
+      shot(1.25, 1.75, 6, 4.4, 0.1, top * 0.42),
+      shot(0.95, 1.35, 9 + top * 0.25, 4.2, 0.12, top * 0.36),
+      shot(0.45, 1.05, 14 + top * 0.6, 3.6, 0.12, top * 0.3),
+      shot(-0.3, 1.1, 18 + top, 3.0, 0.1, top * 0.22),
+      shot(-1.2, 1.25, 22 + top, 1.6, 0.1, top * 0.2),
+      shot(-2.2, 1.2, 20 + top, 0.8, 0.1, top * 0.22),
+      shot(-3.2, 1.15, 16 + top * 0.8, 0, 0.12, top * 0.3),
+      shot(-4.2, 1.45, 11 + top * 0.35, 5.0, 0.12, top * 0.36),
+    ];
+    return { positions: shots.map((s) => s.p), lookTargets: shots.map((s) => s.t), closed: true };
+  }
+
+  // isometric_flyover / orbit_showcase
   const elevation = tourType === 'isometric_flyover' ? safeSkyY * 1.05 : safeSkyY * 0.88;
   const pointsCount = 6;
   const positions: THREE.Vector3[] = [];
@@ -427,4 +455,50 @@ export function buildCinematicTourWaypoints(
     lookTargets.push(new THREE.Vector3(cx, Math.max(2, bounds.maxY * 0.2), cz));
   }
   return { positions, lookTargets, closed: true };
+}
+
+/** Quintic ease used by every camera flight: zero velocity and acceleration at both ends. */
+export function easeFlight(t: number): number {
+  const k = Math.max(0, Math.min(1, t));
+  return k * k * k * (k * (k * 6 - 15) + 10);
+}
+
+const flightA = new THREE.Vector3();
+const flightB = new THREE.Vector3();
+const sphereA = new THREE.Spherical();
+const sphereB = new THREE.Spherical();
+
+/**
+ * Samples a camera flight. The look-at point leads slightly while the camera swings around it on a
+ * spherical arc, so long moves read as crane shots rather than straight-line interpolation.
+ */
+export function sampleCameraFlight(
+  from: { position: THREE.Vector3; target: THREE.Vector3 },
+  to: { position: THREE.Vector3; target: THREE.Vector3 },
+  t: number,
+  out: { position: THREE.Vector3; target: THREE.Vector3 },
+): void {
+  const k = easeFlight(t);
+  const lead = easeFlight(Math.min(1, t * 1.18));
+  out.target.lerpVectors(from.target, to.target, lead);
+  flightA.subVectors(from.position, from.target);
+  flightB.subVectors(to.position, to.target);
+  sphereA.setFromVector3(flightA);
+  sphereB.setFromVector3(flightB);
+  let turn = sphereB.theta - sphereA.theta;
+  turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+  const travel = from.target.distanceTo(to.target);
+  const arc = Math.sin(Math.PI * k) * Math.min(18, travel * 0.16);
+  sphereA.set(
+    Math.exp(Math.log(sphereA.radius) + (Math.log(sphereB.radius) - Math.log(sphereA.radius)) * k) + arc,
+    sphereA.phi + (sphereB.phi - sphereA.phi) * k,
+    sphereA.theta + turn * k,
+  );
+  out.position.setFromSpherical(sphereA).add(out.target);
+  if (k >= 1) out.position.copy(to.position);
+}
+
+/** Flight time grows with distance but stays inside a comfortable window. */
+export function flightDuration(from: THREE.Vector3, to: THREE.Vector3): number {
+  return Math.max(0.9, Math.min(3.4, 0.9 + from.distanceTo(to) / 70));
 }

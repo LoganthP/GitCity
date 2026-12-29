@@ -1,15 +1,19 @@
-import { Component, type ReactNode, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Component, lazy, type ReactNode, Suspense, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrthographicCamera, PerspectiveCamera } from '@react-three/drei';
 import type * as THREE from 'three';
-import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import {
+  adaptQualityToSoftwareRendering,
+  CITY_CAMERA_FOV,
   disposeObject3D,
+  isSoftwareRendererName,
   QUALITY_PRESETS,
   resolveDayNightAtmosphere,
   type CameraViewMode,
   type CinematicTourType,
   type QualityPreset,
+  type QualitySettings,
+  type ResolvedAtmosphere,
 } from '@gitcity/renderer-3d';
 import type {
   CalendarParkTile,
@@ -19,13 +23,18 @@ import type {
   CityModel,
   DayNightPhase,
 } from '@gitcity/shared-types';
-import { getThemeById } from '@gitcity/theme-sdk';
+import { getThemeById, type ThemeManifest } from '@gitcity/theme-sdk';
 import { type AnimationControlState, type CameraCommand, type ParkAnimationMode } from '../stores/cityStore.js';
 import { CalendarPark3D } from './CalendarPark3D.js';
 import { CameraRig } from './CameraRig.js';
 import { CityBuildingsInstanced } from './CityBuildingsInstanced.js';
 import { CityCanvas2DFallback } from './CityCanvas2DFallback.js';
+import { AdaptiveResolution } from './AdaptiveResolution.js';
+import { useCityWorld } from './cityWorld.js';
 import { EnvironmentAndWeather } from './EnvironmentAndWeather.js';
+
+// Presets without post-processing never download this chunk.
+const PostEffects = lazy(() => import('./PostEffects.js'));
 
 export interface CitySceneHandle {
   capturePngDataUrl: () => string | null;
@@ -87,13 +96,18 @@ class WebGLErrorBoundary extends Component<
   }
 }
 
-function detectWebGLSupport(): boolean {
-  if (typeof document === 'undefined') return false;
+function detectWebGL(): { supported: boolean; software: boolean } {
+  if (typeof document === 'undefined') return { supported: false, software: false };
   try {
-    const canvas = document.createElement('canvas');
-    return Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl'));
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (!gl) return { supported: false, software: false };
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    // Browsers cap live contexts, so hand this probe back straight away.
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return { supported: true, software: isSoftwareRendererName(name) };
   } catch {
-    return false;
+    return { supported: false, software: false };
   }
 }
 
@@ -133,7 +147,7 @@ export function CityScene3D({
   onFpsSample,
   onWebglLostChange,
 }: CityScene3DProps) {
-  const [webglSupported] = useState(() => detectWebGLSupport());
+  const [{ supported: webglSupported, software }] = useState(detectWebGL);
   const [contextLost, setContextLost] = useState(false);
   // R3F force-loses the WebGL context when the <Canvas> unmounts (e.g. switching to the 2D
   // renderer). That intentional loss must not be mistaken for a GPU failure, otherwise the
@@ -156,7 +170,10 @@ export function CityScene3D({
   const rootGroupRef = useRef<THREE.Group>(null);
 
   const theme = getThemeById(customization.themeId || city.themeId);
-  const quality = QUALITY_PRESETS[qualityPreset];
+  const quality = useMemo(
+    () => (software ? adaptQualityToSoftwareRendering(QUALITY_PRESETS[qualityPreset]) : QUALITY_PRESETS[qualityPreset]),
+    [software, qualityPreset],
+  );
 
   // Explicitly returning to 3D gives WebGL a fresh chance after a previous context loss.
   useEffect(() => {
@@ -194,13 +211,13 @@ export function CityScene3D({
     return () => window.clearInterval(id);
   }, [dayNightAutoCycle, tabHidden, animationsEnabled, dayNightTimeHours, dayNightSpeed, onAdvanceDayNightHours]);
 
-  // Clean up GPU geometries/materials on unmount or city switch
+  // Components free their own buffers when a city or theme changes; this sweeps the rest on unmount
   useEffect(() => {
     const group = rootGroupRef.current;
     return () => {
       if (group) disposeObject3D(group);
     };
-  }, [city.seed, city.username]);
+  }, []);
 
   useImperativeHandle(sceneRef, () => ({
     capturePngDataUrl: () => {
@@ -208,26 +225,11 @@ export function CityScene3D({
       return glCanvasRef.current.toDataURL('image/png');
     },
     getCanvasElement: () => glCanvasRef.current,
-    exportGlbBlob: () =>
-      new Promise<Blob>((resolve, reject) => {
-        if (!rootGroupRef.current) {
-          reject(new Error('3D scene is not initialized.'));
-          return;
-        }
-        const exporter = new GLTFExporter();
-        exporter.parse(
-          rootGroupRef.current,
-          (result) => {
-            if (result instanceof ArrayBuffer) {
-              resolve(new Blob([result], { type: 'model/gltf-binary' }));
-            } else {
-              resolve(new Blob([JSON.stringify(result)], { type: 'model/gltf+json' }));
-            }
-          },
-          (err) => reject(err instanceof Error ? err : new Error('GLB export failed')),
-          { binary: true },
-        );
-      }),
+    exportGlbBlob: async () => {
+      if (!rootGroupRef.current) throw new Error('3D scene is not initialized.');
+      const { exportSceneToGlb } = await import('./glbExport.js');
+      return exportSceneToGlb(rootGroupRef.current);
+    },
   }));
 
   const atmosphere = useMemo(
@@ -242,11 +244,6 @@ export function CityScene3D({
     [theme, dayNightTimeHours, dayNightPhase, customization.timeOfDay, customization.skyColorOverride],
   );
 
-  const weather =
-    customization.weather === 'theme_default'
-      ? theme.environment.defaultWeather
-      : customization.weather;
-
   const activeAnimations = !tabHidden && animationsEnabled && animationControls.master;
 
   const needsContinuousLoop =
@@ -257,7 +254,7 @@ export function CityScene3D({
         (animationControls.vehicles ||
           animationControls.pedestrians ||
           (animationControls.parkAnimation && parkAnimationPlaying && parkAnimationMode !== 'static') ||
-          (animationControls.environment && (quality.particlesEnabled && weather !== 'clear')))));
+          animationControls.environment)));
 
   const fallbackNode = (
     <CityCanvas2DFallback
@@ -288,14 +285,14 @@ export function CityScene3D({
         data-testid="city-3d-canvas-wrapper"
       >
         <Canvas
-          shadows={quality.shadows && customization.shadowQuality !== 'off'}
-          dpr={quality.dpr}
+          // Antialiasing is fixed at context creation, so presets that change it need a new canvas.
+          key={quality.postprocessing === 'none' ? `direct-${quality.antialias}` : 'composed'}
+          shadows={quality.shadows && customization.shadowQuality !== 'off' ? 'percentage' : false}
           frameloop={needsContinuousLoop ? 'always' : 'demand'}
           gl={{
-            antialias: quality.antialias,
+            antialias: quality.antialias && quality.postprocessing === 'none',
             preserveDrawingBuffer: true,
             powerPreference: 'high-performance',
-            toneMappingExposure: 1.04,
           }}
           onCreated={({ gl }) => {
             glCanvasRef.current = gl.domElement;
@@ -323,73 +320,177 @@ export function CityScene3D({
               top={viewportSize.height / 2}
               bottom={-viewportSize.height / 2}
               near={0.1}
-              far={500}
+              far={900}
             />
           ) : (
-            <PerspectiveCamera makeDefault position={[45, 38, 45]} fov={42} near={0.5} far={550} />
+            <PerspectiveCamera makeDefault position={[45, 38, 45]} fov={CITY_CAMERA_FOV} near={0.4} far={900} />
           )}
 
-          <CameraRig
+          <CityWorldScene
             city={city}
+            theme={theme}
+            customization={customization}
+            quality={quality}
+            atmosphere={atmosphere}
+            rootRef={rootGroupRef}
+            continuous={needsContinuousLoop}
+            activeAnimations={activeAnimations}
+            selectedBuildingId={selectedBuildingId}
+            hoveredBuildingId={hoveredBuildingId}
+            selectedCalendarDate={selectedCalendarDate}
             cameraMode={cameraMode}
             orthographic={orthographic}
             cameraCommand={cameraCommand}
             cinematicTourType={cinematicTourType}
             cinematicPlaying={cinematicPlaying}
             cinematicSpeed={cinematicSpeed}
-            animationsEnabled={activeAnimations}
+            animationControls={animationControls}
+            animationSpeed={animationSpeed}
+            parkAnimationMode={parkAnimationMode}
+            parkAnimationPlaying={parkAnimationPlaying}
+            parkAnimationSpeed={parkAnimationSpeed}
+            timelineCutoffIso={timelineCutoffIso}
+            onSelectBuilding={onSelectBuilding}
+            onHoverBuilding={onHoverBuilding}
+            onSelectDistrict={onSelectDistrict}
+            onSelectCalendarTile={onSelectCalendarTile}
             onInterruptCinematic={onInterruptCinematic}
             onFpsSample={onFpsSample}
           />
-
-          <group ref={rootGroupRef} name="gitcity-scene-root">
-            <EnvironmentAndWeather
-              city={city}
-              theme={theme}
-              customization={customization}
-              quality={quality}
-              atmosphere={atmosphere}
-              animationsEnabled={activeAnimations}
-              vehiclesEnabled={activeAnimations && animationControls.vehicles}
-              pedestriansEnabled={activeAnimations && animationControls.pedestrians}
-              environmentMotionEnabled={activeAnimations && animationControls.environment}
-              animationSpeed={animationSpeed}
-              onSelectDistrict={onSelectDistrict}
-            />
-
-            <CityBuildingsInstanced
-              buildings={city.buildings}
-              theme={theme}
-              selectedBuildingId={selectedBuildingId}
-              hoveredBuildingId={hoveredBuildingId}
-              showLabels={customization.showLabels}
-              showDecorations={customization.showDecorations}
-              timelineCutoffIso={timelineCutoffIso}
-              animationsEnabled={activeAnimations}
-              buildingLightsEnabled={animationControls.buildingLights}
-              windowGlowFactor={atmosphere.windowGlowFactor}
-              onSelectBuilding={onSelectBuilding}
-              onHoverBuilding={onHoverBuilding}
-            />
-
-            {customization.showCalendarPark && (
-              <CalendarPark3D
-                park={city.calendarPark}
-                theme={theme}
-                showLabels={customization.showLabels}
-                showDecorations={customization.showDecorations}
-                selectedDate={selectedCalendarDate}
-                animationsEnabled={activeAnimations && animationControls.parkAnimation}
-                parkAnimationMode={parkAnimationMode}
-                parkAnimationPlaying={parkAnimationPlaying}
-                parkAnimationSpeed={parkAnimationSpeed}
-                windowGlowFactor={atmosphere.windowGlowFactor}
-                onSelectTile={onSelectCalendarTile}
-              />
-            )}
-          </group>
         </Canvas>
       </div>
     </WebGLErrorBoundary>
+  );
+}
+
+interface CityWorldSceneProps
+  extends Pick<
+    CityScene3DProps,
+    | 'city'
+    | 'customization'
+    | 'selectedBuildingId'
+    | 'hoveredBuildingId'
+    | 'selectedCalendarDate'
+    | 'cameraMode'
+    | 'orthographic'
+    | 'cameraCommand'
+    | 'cinematicTourType'
+    | 'cinematicPlaying'
+    | 'cinematicSpeed'
+    | 'animationControls'
+    | 'animationSpeed'
+    | 'parkAnimationMode'
+    | 'parkAnimationPlaying'
+    | 'parkAnimationSpeed'
+    | 'timelineCutoffIso'
+    | 'onSelectBuilding'
+    | 'onHoverBuilding'
+    | 'onSelectDistrict'
+    | 'onSelectCalendarTile'
+    | 'onInterruptCinematic'
+    | 'onFpsSample'
+  > {
+  theme: ThemeManifest;
+  quality: QualitySettings;
+  atmosphere: ResolvedAtmosphere;
+  rootRef: React.RefObject<THREE.Group | null>;
+  continuous: boolean;
+  activeAnimations: boolean;
+}
+
+/** Scene contents. Lives inside <Canvas> so the shared world can be created with the renderer. */
+function CityWorldScene({
+  city,
+  theme,
+  customization,
+  quality,
+  atmosphere,
+  rootRef,
+  continuous,
+  activeAnimations,
+  animationControls,
+  ...props
+}: CityWorldSceneProps) {
+  const world = useCityWorld(city, theme, customization, quality);
+  // Map-style name plates belong to the aerial views; on foot they would hang in front of facades.
+  const mapLabels = customization.showLabels && props.cameraMode !== 'first_person';
+  const sceneCustomization = useMemo(
+    () => (mapLabels === customization.showLabels ? customization : { ...customization, showLabels: mapLabels }),
+    [customization, mapLabels],
+  );
+  return (
+    <>
+      <CameraRig
+        city={city}
+        layout={world.layout}
+        cameraMode={props.cameraMode}
+        orthographic={props.orthographic}
+        cameraCommand={props.cameraCommand}
+        cinematicTourType={props.cinematicTourType}
+        cinematicPlaying={props.cinematicPlaying}
+        cinematicSpeed={props.cinematicSpeed}
+        animationsEnabled={activeAnimations}
+        onInterruptCinematic={props.onInterruptCinematic}
+        onFpsSample={props.onFpsSample}
+      />
+      <AdaptiveResolution range={quality.dpr} enabled={continuous} />
+
+      <group ref={rootRef} name="gitcity-scene-root">
+        <EnvironmentAndWeather
+          city={city}
+          world={world}
+          theme={theme}
+          customization={sceneCustomization}
+          quality={quality}
+          atmosphere={atmosphere}
+          animationsEnabled={activeAnimations}
+          vehiclesEnabled={activeAnimations && animationControls.vehicles}
+          pedestriansEnabled={activeAnimations && animationControls.pedestrians}
+          environmentMotionEnabled={activeAnimations && animationControls.environment}
+          animationSpeed={props.animationSpeed}
+          onSelectDistrict={props.onSelectDistrict}
+        />
+
+        <CityBuildingsInstanced
+          buildings={city.buildings}
+          world={world}
+          theme={theme}
+          quality={quality}
+          styleOverride={customization.buildingStyleOverride}
+          selectedBuildingId={props.selectedBuildingId}
+          hoveredBuildingId={props.hoveredBuildingId}
+          showLabels={customization.showLabels}
+          showDecorations={customization.showDecorations}
+          timelineCutoffIso={props.timelineCutoffIso}
+          animationsEnabled={activeAnimations}
+          buildingLightsEnabled={animationControls.buildingLights}
+          onSelectBuilding={props.onSelectBuilding}
+          onHoverBuilding={props.onHoverBuilding}
+        />
+
+        {customization.showCalendarPark && (
+          <CalendarPark3D
+            park={city.calendarPark}
+            world={world}
+            theme={theme}
+            showLabels={mapLabels}
+            showDecorations={customization.showDecorations}
+            selectedDate={props.selectedCalendarDate}
+            animationsEnabled={activeAnimations && animationControls.parkAnimation}
+            parkAnimationMode={props.parkAnimationMode}
+            parkAnimationPlaying={props.parkAnimationPlaying}
+            parkAnimationSpeed={props.parkAnimationSpeed}
+            windowGlowFactor={atmosphere.windowGlowFactor}
+            onSelectTile={props.onSelectCalendarTile}
+          />
+        )}
+      </group>
+
+      {quality.postprocessing !== 'none' && (
+        <Suspense fallback={null}>
+          <PostEffects quality={quality} />
+        </Suspense>
+      )}
+    </>
   );
 }

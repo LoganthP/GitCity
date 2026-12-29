@@ -120,7 +120,7 @@ export function SceneLabel({
       scale = distanceFactor / Math.max(0.0001, 2 * Math.tan(fov / 2) * dist);
     }
     // Keep labels legible but never let them cover the whole viewport.
-    scale = Math.min(2.5, Math.max(0.05, scale));
+    scale = Math.min(1.25, Math.max(0.05, scale));
 
     outer.style.visibility = 'visible';
     outer.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${scale.toFixed(4)})`;

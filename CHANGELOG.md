@@ -2,6 +2,23 @@
 
 All notable changes to GitCity will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+- **Cinematic 3D city.** The explorer now renders a complete urban environment around the same GitHub data:
+  - Every repository gets its own generated building: eleven contemporary silhouettes plus dedicated architecture for the Sakura, Neon, Voxel, Cosmic, Medieval, Tropical, Winter, Minimalist and Blueprint themes, with rooms behind lit windows, balconies, rooftop plant and language-coloured light lines.
+  - Boulevard, avenues, crossings, waterfront, bridge, hills, trees, street lighting and neutral surrounding blocks. Scenery is not clickable and disappears with **Decorations** off.
+  - Traffic on real lanes, pedestrians, elevated trains, ferries, slewing tower cranes, wind turbines, swaying trees and a working fountain.
+  - Blended time of day and weather: moving clouds, stars, wet reflective streets, settling snow.
+  - Opening flight, eased camera moves, spline tours with a true street-level cruise, and a pavement-height first-person view.
+- Low and Battery presets use a lighter shading path; High and Ultra add ambient occlusion and planar water reflections. Render resolution adapts to sustained frame rate.
+- The building style option in **Customize** now changes the 3D buildings (it previously had no effect there).
+- GLB export bakes windows and streets into textures and leaves out sky, water and particles.
+
+### Added
+- `@react-three/postprocessing` / `postprocessing`, loaded only by Balanced and above.
+- Five CC0 surface scans from Poly Haven (`apps/web/public/textures/city`).
+
 ## [1.2.0] - 2026-11-28
 
 ### Added

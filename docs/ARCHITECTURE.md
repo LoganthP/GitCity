@@ -69,3 +69,19 @@ sequenceDiagram
   API->>API: Normalize + Generate Deterministic CityModel
   API-->>Client: JSON Response + ETag + Cache-Control
 ```
+
+## 3D Scene
+
+`@gitcity/renderer-3d` holds everything that does not need React; `apps/web/src/scene` turns it into a live scene.
+
+| Module | Responsibility |
+|---|---|
+| `urban/layout.ts` | Deterministic urban plan around the `CityModel`: boulevard, avenues routed between buildings, blocks, waterfront, planting, traffic lanes |
+| `urban/architecture.ts` | One generated model per repository, plus neutral scenery variants |
+| `urban/props.ts` | Trees, vehicles, cranes, bridge, monuments and street furniture |
+| `urban/materials.ts` | City, terrain, sky, water and precipitation shaders; per-building state texture |
+| `urban/ground-texture.ts` | Paints the street plan and light pools |
+| `cinematic.ts` | Time of day + weather → light rig, and blending between two rigs |
+| `camera.ts` | Presets, tours and eased camera flights |
+
+Repository data still comes only from the `CityModel`: height, footprint, position, language colour, stars, forks, pull requests, issues, activity and archive state map to the same buildings as before. Scenery (surrounding blocks, traffic, trees) carries no GitHub meaning, has neutral colours and is not clickable; switching off **Decorations** removes the surrounding blocks and trees.

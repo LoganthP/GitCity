@@ -59,7 +59,7 @@ Repositories become buildings. Languages become districts. Stars, forks, PRs and
 
 | 🏢 Repository → Building | 🌆 Language → District | ⭐ Stars → Rooftop monument | 🔥 Streak → Energy tower |
 | :---: | :---: | :---: | :---: |
-| Height and footprint come from real activity | 11 technology districts | Forks orbit as satellites | PRs appear as cranes, issues as pylons |
+| Height and footprint come from real activity | 11 technology districts | Forks add annexe pavilions | PRs appear as cranes, issues as pylons |
 
 > [!NOTE]
 > Same username, same theme, same year → **the same city every time**. The generator is seeded, so cities are reproducible and comparable.
@@ -70,6 +70,7 @@ Repositories become buildings. Languages become districts. Stars, forks, PRs and
 | :---: | --- | --- |
 | 🌐 | **Real GitHub data** | GraphQL with cursor pagination, rate-limit backoff, ETag caching and request de-duplication. Falls back to public REST when no token is set. |
 | 🏗️ | **Procedural city engine** | Framework-independent engine producing collision-free buildings, districts, monuments, cranes, pylons and a Contribution Calendar Park. |
+| 🏙️ | **Cinematic city** | A generated building per repository inside a living city: traffic, trains, boats, weather, day/night lighting, street-level and flyover cameras. |
 | 🎮 | **3D + 2D explorer** | React Three Fiber with `InstancedMesh` batching, idle rendering and perspective / orthographic / isometric / top-down / cinematic / first-person cameras. Auto 2D fallback if WebGL is unavailable. |
 | 🎨 | **10 themes + Theme SDK** | `emerald` `sakura` `neon` `voxel` `cosmic` `medieval` `tropical` `winter` `minimalist` `blueprint`, plus Zod-validated custom themes. |
 | 🕰️ | **Time travel & compare** | Reconstructed growth timeline, plus side-by-side comparison of two users. |
@@ -184,7 +185,7 @@ flowchart TB
 | | Tailwind CSS v4, Framer Motion, Lucide | Styling, motion and icons |
 | | Zustand, TanStack Query, React Router | State, data fetching and routing |
 | | Recharts, Zod | Analytics charts and schema validation |
-| **3D / 2D graphics** | Three.js, React Three Fiber, Drei | WebGL2 scene, `InstancedMesh` batching |
+| **3D / 2D graphics** | Three.js, React Three Fiber, Drei, postprocessing | WebGL2 scene, `InstancedMesh` batching |
 | | `@gitcity/renderer-svg`, `gifenc` | Animated SVG, GIF and PNG export |
 | **Backend** | Node.js ≥ 20, Hono, TypeScript | API gateway and SVG endpoints |
 | | Octokit, GitHub GraphQL + REST | Data source with REST fallback |
@@ -205,7 +206,7 @@ GitCity/
 │   ├── data-normalizer/      # Raw GitHub data → normalized models
 │   ├── city-engine/          # Deterministic procedural city generator
 │   ├── achievements/         # Achievement definitions and evaluation
-│   ├── renderer-3d/          # Camera, lighting and texture helpers
+│   ├── renderer-3d/          # Urban layout, architecture, shaders, camera and lighting
 │   ├── renderer-svg/         # Skyline / Contribution Park SVG, GIF and PNG
 │   ├── api-server/           # Hono API (Node server + Vercel entry)
 │   └── cli/                  # `gitcity` command-line tool
@@ -631,7 +632,7 @@ Full reference: [docs/API.md](docs/API.md).
 | --- | --- |
 | `pnpm: command not found` or wrong version | Run `corepack enable`, then reopen your terminal |
 | Calendar or PR data shows as unavailable | Set `GITHUB_TOKEN` in `.env` and restart `pnpm dev` |
-| Frontend loads but API calls fail | Make sure the API is on port `8080` (check `PORT` and that nothing else uses it) |
+| Frontend loads but API calls fail | Another program (Jenkins, for example) may be using port `8080`. Set a free port such as `PORT=8787` in `.env` and restart `pnpm dev` |
 | Blank 3D scene | Your browser or GPU lacks WebGL2. GitCity falls back to the 2D explorer |
 | CORS errors on a custom host | Add your origin to `ALLOWED_ORIGINS` |
 | Profile README image looks stale | GitHub proxies images through Camo, so allow a few minutes after cache refresh |

@@ -15,10 +15,10 @@ The procedural engine is pure, deterministic TypeScript with zero dependencies o
 | Public repositories | Individual buildings | Clustered beyond `aggregationThreshold` (default 350) for 1,000+ repo profiles |
 | Default-branch commits | Building height (`log1p`) | Neutral baseline with `activityDataAvailable: false` when unavailable |
 | Primary language & topics | District placement & color | Never inferred solely from repository name |
-| Stars received | Rooftop star monuments (tiers 1–3) | Tiers at 10, 100, and 1,000 stars |
-| Forks received | Side satellite structures | Logarithmic count capped at 6 |
-| Pull requests | Rooftop construction crane | Shown when open/merged PR count > 0 |
-| Open issues | Infrastructure pylon | Shown when open issue count > 0 |
+| Stars received | Rotating rooftop star monuments (tiers 1–3) | Tiers at 10, 100, and 1,000 stars |
+| Forks received | Annexe pavilions around the base | Logarithmic count capped at 6 |
+| Pull requests | Tower crane beside the building | Shown when open/merged PR count > 0 |
+| Open issues | Amber service pylon | Shown when open issue count > 0 |
 | Longest & current streaks | Central energy towers | Scaled logarithmically by streak length |
 | Contribution calendar | 53×7 Contribution Calendar Park | Interactive raised tiles with daily count metadata |
 | Archived repositories | Muted historical patina | Distinct desaturated material |

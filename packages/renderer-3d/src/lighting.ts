@@ -60,6 +60,10 @@ interface PhaseStop {
   sunElevation: number;
 }
 
+/**
+ * Sun path is composed for the hero camera (looking north-west): side light by day, long raking
+ * shadows at golden hour, sunset behind the skyline, moonlight from the right at night.
+ */
 const PHASE_STOPS: PhaseStop[] = [
   {
     timeHour: 0,
@@ -73,8 +77,8 @@ const PHASE_STOPS: PhaseStop[] = [
     windowGlow: 1.0,
     streetlight: 1.0,
     starVis: 1.0,
-    sunAzimuth: -2.2,
-    sunElevation: 0.5,
+    sunAzimuth: -0.72,
+    sunElevation: 0.62,
   },
   {
     timeHour: 5.5,
@@ -88,8 +92,8 @@ const PHASE_STOPS: PhaseStop[] = [
     windowGlow: 0.55,
     streetlight: 0.45,
     starVis: 0.15,
-    sunAzimuth: -1.4,
-    sunElevation: 0.35,
+    sunAzimuth: -0.42,
+    sunElevation: 0.2,
   },
   {
     timeHour: 12,
@@ -103,8 +107,8 @@ const PHASE_STOPS: PhaseStop[] = [
     windowGlow: 0.18,
     streetlight: 0.0,
     starVis: 0.0,
-    sunAzimuth: 0.6,
-    sunElevation: 1.12,
+    sunAzimuth: 2.02,
+    sunElevation: 0.86,
   },
   {
     timeHour: 17,
@@ -118,8 +122,8 @@ const PHASE_STOPS: PhaseStop[] = [
     windowGlow: 0.48,
     streetlight: 0.25,
     starVis: 0.0,
-    sunAzimuth: 1.35,
-    sunElevation: 0.48,
+    sunAzimuth: 2.62,
+    sunElevation: 0.42,
   },
   {
     timeHour: 19,
@@ -133,8 +137,8 @@ const PHASE_STOPS: PhaseStop[] = [
     windowGlow: 0.8,
     streetlight: 0.75,
     starVis: 0.35,
-    sunAzimuth: 1.85,
-    sunElevation: 0.25,
+    sunAzimuth: 3.55,
+    sunElevation: 0.17,
   },
   {
     timeHour: 20.5,
@@ -148,8 +152,8 @@ const PHASE_STOPS: PhaseStop[] = [
     windowGlow: 0.95,
     streetlight: 0.95,
     starVis: 0.75,
-    sunAzimuth: 2.3,
-    sunElevation: 0.38,
+    sunAzimuth: 4.4,
+    sunElevation: 0.4,
   },
   {
     timeHour: 24,
@@ -163,8 +167,8 @@ const PHASE_STOPS: PhaseStop[] = [
     windowGlow: 1.0,
     streetlight: 1.0,
     starVis: 1.0,
-    sunAzimuth: 4.08,
-    sunElevation: 0.5,
+    sunAzimuth: 5.563,
+    sunElevation: 0.62,
   },
 ];
 
@@ -231,7 +235,7 @@ export function resolveDayNightAtmosphere(
   const sunElevation = prev.sunElevation + (next.sunElevation - prev.sunElevation) * t;
   const r = 82;
   const sunX = Math.cos(sunElevation) * Math.cos(sunAzimuth) * r;
-  const sunY = Math.max(16, Math.sin(sunElevation) * r);
+  const sunY = Math.max(11, Math.sin(sunElevation) * r);
   const sunZ = Math.cos(sunElevation) * Math.sin(sunAzimuth) * r;
 
   const sunMult = prev.sunMult + (next.sunMult - prev.sunMult) * t;
