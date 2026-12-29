@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { evaluateAchievements } from '../../packages/achievements/src/index.js';
 import { buildTimeline, compareCities, generateCityModel } from '../../packages/city-engine/src/index.js';
 import { createDemoDataset, normalizeGitHubFetchResult } from '../../packages/data-normalizer/src/index.js';
@@ -13,6 +13,12 @@ function createApiTestFixturePayload(username: string, themeId = 'emerald') {
   const achievements = evaluateAchievements(dataset);
   const timeline = buildTimeline(dataset, 2026);
   return { dataset, city, achievements, timeline };
+}
+
+async function disableCityAnimations(page: Page) {
+  await page.getByRole('button', { name: 'Animation and day-night controls' }).click();
+  await page.getByRole('checkbox', { name: 'Master animation toggle' }).uncheck();
+  await page.getByRole('button', { name: 'Close animation controls' }).click();
 }
 
 test.describe('GitCity End-to-End Experience', () => {
@@ -267,6 +273,7 @@ test.describe('GitCity End-to-End Experience', () => {
   test('supports camera controls, animation center, hide UI mode, and responsive mobile controls', async ({ page }) => {
     await page.goto('/demo');
     await expect(page.getByTestId('floating-profile-card')).toContainText('DEMO');
+    await disableCityAnimations(page);
 
     // Camera controls: zoom in, zoom out, fit city, reset, ortho toggle
     await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
@@ -431,6 +438,7 @@ test.describe('GitCity End-to-End Experience', () => {
     });
 
     await page.goto('/city/octocat');
+    await disableCityAnimations(page);
     await page.getByRole('navigation', { name: 'City explorer modules' }).getByRole('button', { name: 'Export', exact: true }).click();
 
     // Prompts for Public GitCity URL when running on localhost
