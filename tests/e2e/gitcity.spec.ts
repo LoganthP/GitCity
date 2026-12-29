@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { evaluateAchievements } from '../../packages/achievements/src/index.js';
 import { buildTimeline, compareCities, generateCityModel } from '../../packages/city-engine/src/index.js';
 import { createDemoDataset, normalizeGitHubFetchResult } from '../../packages/data-normalizer/src/index.js';
@@ -13,6 +13,18 @@ function createApiTestFixturePayload(username: string, themeId = 'emerald') {
   const achievements = evaluateAchievements(dataset);
   const timeline = buildTimeline(dataset, 2026);
   return { dataset, city, achievements, timeline };
+}
+
+async function use2DFallback(page: Page) {
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = new Proxy(getContext, {
+      apply(target, thisArg, args: [string, ...unknown[]]) {
+        if (typeof args[0] === 'string' && args[0].startsWith('webgl')) return null;
+        return Reflect.apply(target, thisArg, args);
+      },
+    });
+  });
 }
 
 test.describe('GitCity End-to-End Experience', () => {
@@ -265,8 +277,10 @@ test.describe('GitCity End-to-End Experience', () => {
   });
 
   test('supports camera controls, animation center, hide UI mode, and responsive mobile controls', async ({ page }) => {
+    await use2DFallback(page);
     await page.goto('/demo');
     await expect(page.getByTestId('floating-profile-card')).toContainText('DEMO');
+    await expect(page.getByTestId('city-2d-fallback')).toBeVisible();
 
     // Camera controls: zoom in, zoom out, fit city, reset, ortho toggle
     await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
@@ -304,6 +318,7 @@ test.describe('GitCity End-to-End Experience', () => {
   test('supports Add to GitHub Profile preview, commit, PR fallback, missing repo, and GIF workflow', async ({ page }) => {
     let repoScenario: 'ready' | 'missing' | 'no-push' | 'protected' = 'ready';
 
+    await use2DFallback(page);
     await page.route('**/api/v1/github/profile-repo', async (route) => {
       const repoPayload =
         repoScenario === 'missing'
