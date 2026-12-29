@@ -15,10 +15,16 @@ function createApiTestFixturePayload(username: string, themeId = 'emerald') {
   return { dataset, city, achievements, timeline };
 }
 
-async function disableCityAnimations(page: Page) {
-  await page.getByRole('button', { name: 'Animation and day-night controls' }).click();
-  await page.getByRole('checkbox', { name: 'Master animation toggle' }).uncheck();
-  await page.getByRole('button', { name: 'Close animation controls' }).click();
+async function use2DFallback(page: Page) {
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = new Proxy(getContext, {
+      apply(target, thisArg, args: [string, ...unknown[]]) {
+        if (typeof args[0] === 'string' && args[0].startsWith('webgl')) return null;
+        return Reflect.apply(target, thisArg, args);
+      },
+    });
+  });
 }
 
 test.describe('GitCity End-to-End Experience', () => {
@@ -271,9 +277,10 @@ test.describe('GitCity End-to-End Experience', () => {
   });
 
   test('supports camera controls, animation center, hide UI mode, and responsive mobile controls', async ({ page }) => {
+    await use2DFallback(page);
     await page.goto('/demo');
     await expect(page.getByTestId('floating-profile-card')).toContainText('DEMO');
-    await disableCityAnimations(page);
+    await expect(page.getByTestId('city-2d-fallback')).toBeVisible();
 
     // Camera controls: zoom in, zoom out, fit city, reset, ortho toggle
     await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
@@ -311,6 +318,7 @@ test.describe('GitCity End-to-End Experience', () => {
   test('supports Add to GitHub Profile preview, commit, PR fallback, missing repo, and GIF workflow', async ({ page }) => {
     let repoScenario: 'ready' | 'missing' | 'no-push' | 'protected' = 'ready';
 
+    await use2DFallback(page);
     await page.route('**/api/v1/github/profile-repo', async (route) => {
       const repoPayload =
         repoScenario === 'missing'
@@ -438,7 +446,6 @@ test.describe('GitCity End-to-End Experience', () => {
     });
 
     await page.goto('/city/octocat');
-    await disableCityAnimations(page);
     await page.getByRole('navigation', { name: 'City explorer modules' }).getByRole('button', { name: 'Export', exact: true }).click();
 
     // Prompts for Public GitCity URL when running on localhost
