@@ -90,7 +90,8 @@ export function HeroCity({ themeId, live, progress, onDrawn }: HeroCityProps) {
     };
   }, []);
 
-  const film = heroFilm(themeId);
+  // Chosen once per theme, so resizing the window does not restart the film.
+  const [film, still] = useMemo(() => [heroFilm(themeId), heroPreview(themeId)], [themeId]);
   const motion = useMotionAllowed();
   const video = useRef<HTMLVideoElement>(null);
   const playing = inView && motion && !drawn;
@@ -125,7 +126,7 @@ export function HeroCity({ themeId, live, progress, onDrawn }: HeroCityProps) {
     >
       {/* Wider than the page and pushed right, so the city centre clears the sign. */}
       <div ref={plate} className="absolute inset-y-0 left-0 w-full lg:w-[128%] origin-[55%_52%] will-change-transform">
-        <img key={themeId} src={heroPreview(themeId)} alt="" fetchPriority="high" className="absolute inset-0 w-full h-full object-cover swap-in" />
+        <img key={themeId} src={still} alt="" fetchPriority="high" className="absolute inset-0 w-full h-full object-cover swap-in" />
         {film && (
           <video
             ref={video}

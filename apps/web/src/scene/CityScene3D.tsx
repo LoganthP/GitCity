@@ -1,4 +1,4 @@
-import { Component, type ComponentType, lazy, type ReactNode, Suspense, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Component, lazy, type ReactNode, Suspense, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrthographicCamera, PerspectiveCamera } from '@react-three/drei';
 import type * as THREE from 'three';
@@ -29,24 +29,12 @@ import { CalendarPark3D } from './CalendarPark3D.js';
 import { CameraRig } from './CameraRig.js';
 import { CityBuildingsInstanced } from './CityBuildingsInstanced.js';
 import { CityCanvas2DFallback } from './CityCanvas2DFallback.js';
-import { AdaptiveResolution, nativePixelRatio, type ResolutionState } from './AdaptiveResolution.js';
+import { AdaptiveResolution } from './AdaptiveResolution.js';
 import { useCityWorld } from './cityWorld.js';
 import { EnvironmentAndWeather } from './EnvironmentAndWeather.js';
 
 // Presets without post-processing never download this chunk.
-type PostEffectsComponent = ComponentType<{ quality: QualitySettings }>;
-let readyPostEffects: PostEffectsComponent | null = null;
-const LazyPostEffects = lazy(() => loadPostEffects());
-
-/**
- * Await this before mounting the scene. A frame drawn before the effects arrive goes straight to the
- * screen, and every surface shader is then compiled a second time for the effects' own target.
- */
-export async function loadPostEffects() {
-  const m = await import('./PostEffects.js');
-  readyPostEffects = m.default;
-  return m;
-}
+const PostEffects = lazy(() => import('./PostEffects.js'));
 
 export interface CitySceneHandle {
   capturePngDataUrl: () => string | null;
@@ -177,14 +165,6 @@ export function CityScene3D({
   );
   const [viewportSize, setViewportSize] = useState({ width: 1280, height: 800 });
 
-  // Kept here because the canvas resets its pixel ratio to this prop on every re-render. Starting a
-  // step below full sharpness keeps the opening shot fluid; faster machines climb back in seconds.
-  const [resolution] = useState<ResolutionState>(() => ({ scale: 0.8, ceiling: 1 }));
-  const pixelRatio = useRef<number | null>(null);
-  const [keepPixelRatio] = useState(() => (dpr: number) => {
-    pixelRatio.current = dpr;
-  });
-
   const wrapperRef = useRef<HTMLDivElement>(null);
   const glCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const rootGroupRef = useRef<THREE.Group>(null);
@@ -308,7 +288,6 @@ export function CityScene3D({
           // Antialiasing is fixed at context creation, so presets that change it need a new canvas.
           key={quality.postprocessing === 'none' ? `direct-${quality.antialias}` : 'composed'}
           shadows={quality.shadows && customization.shadowQuality !== 'off' ? 'percentage' : false}
-          dpr={pixelRatio.current ?? nativePixelRatio(quality.dpr) * resolution.scale}
           frameloop={needsContinuousLoop ? 'always' : 'demand'}
           gl={{
             antialias: quality.antialias && quality.postprocessing === 'none',
@@ -355,8 +334,6 @@ export function CityScene3D({
             atmosphere={atmosphere}
             rootRef={rootGroupRef}
             continuous={needsContinuousLoop}
-            resolution={resolution}
-            onPixelRatio={keepPixelRatio}
             activeAnimations={activeAnimations}
             selectedBuildingId={selectedBuildingId}
             hoveredBuildingId={hoveredBuildingId}
@@ -418,8 +395,6 @@ interface CityWorldSceneProps
   atmosphere: ResolvedAtmosphere;
   rootRef: React.RefObject<THREE.Group | null>;
   continuous: boolean;
-  resolution: ResolutionState;
-  onPixelRatio: (dpr: number) => void;
   activeAnimations: boolean;
 }
 
@@ -432,13 +407,10 @@ function CityWorldScene({
   atmosphere,
   rootRef,
   continuous,
-  resolution,
-  onPixelRatio,
   activeAnimations,
   animationControls,
   ...props
 }: CityWorldSceneProps) {
-  const PostEffects = readyPostEffects ?? LazyPostEffects;
   const world = useCityWorld(city, theme, customization, quality);
   // Map-style name plates belong to the aerial views; on foot they would hang in front of facades.
   const mapLabels = customization.showLabels && props.cameraMode !== 'first_person';
@@ -461,6 +433,7 @@ function CityWorldScene({
         onInterruptCinematic={props.onInterruptCinematic}
         onFpsSample={props.onFpsSample}
       />
+      <AdaptiveResolution range={quality.dpr} enabled={continuous} />
 
       <group ref={rootRef} name="gitcity-scene-root">
         <EnvironmentAndWeather
@@ -512,9 +485,6 @@ function CityWorldScene({
           />
         )}
       </group>
-
-      {/* After the world, so it has the last word on each frame's shadow and reflection updates. */}
-      <AdaptiveResolution range={quality.dpr} enabled={continuous} state={resolution} onPixelRatio={onPixelRatio} />
 
       {quality.postprocessing !== 'none' && (
         <Suspense fallback={null}>

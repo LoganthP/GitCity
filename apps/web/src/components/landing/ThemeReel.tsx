@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { ThemeManifest } from '@gitcity/theme-sdk';
-import { heroPreview } from '../../utils/previews.js';
+import { themePreview } from '../../utils/previews.js';
 import { clamp, useMotionAllowed } from './motion.js';
 
 interface ThemeReelProps {
@@ -72,7 +72,7 @@ export function ThemeReel({ themes, selected, onSelect }: ThemeReelProps) {
         {themes.map((t, i) => (
           <div key={t.id} className="theme-frame">
             <button type="button" aria-pressed={t.id === selected} aria-label={t.name} onClick={() => goTo(i)} className="theme-face">
-              <img src={heroPreview(t.id)} alt="" loading="lazy" draggable={false} />
+              <img src={themePreview(t.id)} alt="" loading="lazy" draggable={false} />
             </button>
           </div>
         ))}

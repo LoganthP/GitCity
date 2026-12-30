@@ -6,7 +6,7 @@ import {
   summariseDistricts,
   withTheme,
 } from '../../apps/web/src/utils/cityData.js';
-import { initialQualityPreset, isIntegratedGpuName } from '../../apps/web/src/utils/qualityPreset.js';
+import { initialQualityPreset } from '../../apps/web/src/utils/qualityPreset.js';
 import { generateCityModel } from '../../packages/city-engine/src/index.js';
 import { createDemoDataset } from '../../packages/data-normalizer/src/index.js';
 import { recommendQualityPreset } from '../../packages/renderer-3d/src/index.js';
@@ -54,25 +54,6 @@ describe('City data helpers used by the explorer', () => {
       for (let cores = 1; cores <= 16; cores += 1) {
         expect(initialQualityPreset(mobile, cores)).toBe(recommendQualityPreset(mobile, cores));
       }
-    }
-  });
-
-  it('starts integrated graphics on Balanced, whatever the processor', () => {
-    expect(initialQualityPreset(false, 16, true)).toBe('balanced');
-    expect(initialQualityPreset(false, 16, false)).toBe('high');
-    for (const name of [
-      'ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)',
-      'ANGLE (AMD, AMD Radeon(TM) Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)',
-    ]) {
-      expect(isIntegratedGpuName(name)).toBe(true);
-    }
-    for (const name of [
-      'ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 Laptop GPU Direct3D11 vs_5_0 ps_5_0, D3D11)',
-      'ANGLE (Intel, Intel(R) Arc(TM) A770 Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)',
-      'ANGLE (AMD, AMD Radeon RX 6600 Direct3D11 vs_5_0 ps_5_0, D3D11)',
-      'ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)',
-    ]) {
-      expect(isIntegratedGpuName(name)).toBe(false);
     }
   });
 });

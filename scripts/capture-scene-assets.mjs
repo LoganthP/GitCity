@@ -7,7 +7,7 @@
  *   pnpm build && node scripts/capture-scene-assets.mjs [shaders|previews] [preset or theme ...]
  *
  * shaders:  apps/web/src/assets/shaders/<preset>.json, every program the scene compiles
- * previews: apps/web/src/assets/previews/<theme>.webp, stills of the demonstration city
+ * previews: apps/web/src/assets/previews/<theme>.webp and <theme>-hd.webp, stills of the demonstration city
  *
  * Out-of-date files are harmless: the city still opens, with a longer first load.
  */
@@ -156,7 +156,7 @@ async function captureShaders(preset) {
 }
 
 async function capturePreview(theme) {
-  const { page, context } = await openCity({ preset: 'high', theme, width: 1600, height: 800 });
+  const { page, context } = await openCity({ preset: 'high', theme, width: 2560, height: 1280 });
   page.setDefaultTimeout(240_000);
   await page.getByTestId('scene-progress').waitFor({ state: 'detached' });
   await page.getByRole('button', { name: 'Hide interface for screenshot mode' }).click();
@@ -167,16 +167,23 @@ async function capturePreview(theme) {
 
   // Encode in a blank page: the browser has the WebP encoder.
   const encoder = await browser.newPage();
-  const webp = await encoder.evaluate(async (base64) => {
+  const images = await encoder.evaluate(async (base64) => {
     const image = new Image();
     image.src = `data:image/png;base64,${base64}`;
     await image.decode();
-    const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
-    canvas.getContext('2d').drawImage(image, 0, 0);
-    return canvas.toDataURL('image/webp', 0.82).split(',')[1];
+    const encode = (width, height, quality) => {
+      const canvas = Object.assign(document.createElement('canvas'), { width, height });
+      const context2d = canvas.getContext('2d');
+      context2d.imageSmoothingQuality = 'high';
+      context2d.drawImage(image, 0, 0, width, height);
+      return canvas.toDataURL('image/webp', quality).split(',')[1];
+    };
+    return { '': encode(1600, 800, 0.82), '-hd': encode(image.width, image.height, 0.88) };
   }, png.toString('base64'));
   await encoder.close();
-  writeFileSync(join(root, `apps/web/src/assets/previews/${theme}.webp`), Buffer.from(webp, 'base64'));
+  for (const [suffix, data] of Object.entries(images)) {
+    writeFileSync(join(root, `apps/web/src/assets/previews/${theme}${suffix}.webp`), Buffer.from(data, 'base64'));
+  }
   console.log('preview', theme);
 }
 

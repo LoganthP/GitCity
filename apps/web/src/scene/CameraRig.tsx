@@ -37,12 +37,6 @@ interface CameraRigProps {
   onFpsSample?: (fps: number) => void;
 }
 
-/** OrbitControls applies its damping once per frame; this is that same glide expressed per second. */
-const GLIDE_PER_SECOND = -Math.log(1 - 0.055) * 60;
-const ZOOM_PER_SECOND = 9;
-/** Same distance per wheel notch as OrbitControls at zoomSpeed 0.85. */
-const ZOOM_PER_PIXEL = -Math.log(0.95) * 0.85 * 0.01;
-
 interface CameraFlight {
   from: { position: THREE.Vector3; target: THREE.Vector3; zoom: number };
   elapsed: number;
@@ -63,7 +57,7 @@ export function CameraRig({
   onFpsSample,
 }: CameraRigProps) {
   const controlsRef = useRef<OrbitControlsImpl>(null);
-  const { camera, size, gl, events, invalidate } = useThree();
+  const { camera, size, gl, invalidate } = useThree();
 
   const cityBounds = useMemo(() => computeCitySceneBounds(city), [city]);
   const limits = useMemo(() => computeZoomLimits(cityBounds), [cityBounds]);
@@ -316,27 +310,20 @@ export function CameraRig({
     startFlight();
   }, [cameraCommand, camera, cameraMode, cityBounds, layout, limits, size.width, size.height, invalidate]);
 
-  // The wheel feeds a zoom that eases out over the next frames, where OrbitControls would jump one
-  // step per notch. Any wheel movement also takes over from a camera flight or tour.
-  const pendingZoom = useRef(0);
+  // Interrupt transitions & cinematic mode immediately when user interacts via wheel/touch
   useEffect(() => {
-    const dom = (events.connected as HTMLElement | undefined) ?? gl.domElement;
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
+    const dom = gl.domElement;
+    const cancelAutoMotion = () => {
       flight.current = null;
-      if (cameraMode === 'cinematic') onInterruptCinematic();
-      const pixels = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1) * (e.ctrlKey ? 10 : 1);
-      const limit = 0.9;
-      pendingZoom.current = Math.max(-limit, Math.min(limit, pendingZoom.current + pixels * ZOOM_PER_PIXEL));
-      invalidate();
+      if (cameraMode === 'cinematic') {
+        onInterruptCinematic();
+      }
     };
-    dom.addEventListener('wheel', onWheel, { passive: false, capture: true });
-    return () => dom.removeEventListener('wheel', onWheel, { capture: true });
-  }, [events.connected, gl.domElement, cameraMode, onInterruptCinematic, invalidate]);
-
-  // The first frames upload textures and geometry, so the opening shot waits for them to pass.
-  const settling = useRef(0);
+    dom.addEventListener('wheel', cancelAutoMotion, { passive: true });
+    return () => {
+      dom.removeEventListener('wheel', cancelAutoMotion);
+    };
+  }, [gl.domElement, cameraMode, onInterruptCinematic]);
 
   // Keyboard navigation for first-person exploration
   useEffect(() => {
@@ -378,15 +365,8 @@ export function CameraRig({
       }
     }
 
-    controls.dampingFactor = 1 - Math.exp(-delta * GLIDE_PER_SECOND);
-
     const active = flight.current;
     if (active) {
-      if (settling.current < 3) {
-        settling.current = rawDelta < 0.11 ? settling.current + 1 : settling.current + 0.34;
-        invalidate();
-        return;
-      }
       active.elapsed += delta;
       const t = active.duration > 0 ? Math.min(1, active.elapsed / active.duration) : 1;
       sampleCameraFlight(
@@ -406,34 +386,11 @@ export function CameraRig({
         lastPose.current.orthoZoom = orthoCam.zoom;
       }
       if (t >= 1) flight.current = null;
-      pendingZoom.current = 0;
       controls.update();
       lastPose.current.pos.copy(camera.position);
       lastPose.current.target.copy(controls.target);
       invalidate();
       return;
-    }
-
-    if (pendingZoom.current !== 0) {
-      const rest = pendingZoom.current;
-      const step = Math.abs(rest) < 0.0006 ? rest : rest * (1 - Math.exp(-delta * ZOOM_PER_SECOND));
-      pendingZoom.current = rest - step;
-      if ((camera as THREE.OrthographicCamera).isOrthographicCamera) {
-        const orthoCam = camera as THREE.OrthographicCamera;
-        orthoCam.zoom = Math.max(limits.minOrthoZoom, Math.min(limits.maxOrthoZoom, orthoCam.zoom * Math.exp(-step)));
-        orthoCam.updateProjectionMatrix();
-        lastPose.current.orthoZoom = orthoCam.zoom;
-      } else {
-        const distance = camera.position.distanceTo(controls.target);
-        const wanted = Math.max(controls.minDistance, Math.min(controls.maxDistance, distance * Math.exp(step)));
-        if (wanted === distance) pendingZoom.current = 0;
-        else camera.position.sub(controls.target).multiplyScalar(wanted / distance).add(controls.target);
-        keepAboveGround();
-      }
-      controls.update();
-      lastPose.current.pos.copy(camera.position);
-      lastPose.current.target.copy(controls.target);
-      invalidate();
     }
 
     if (cameraMode === 'cinematic' && cinematicPlaying && animationsEnabled && tourCurves) {

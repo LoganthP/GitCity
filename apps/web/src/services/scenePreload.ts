@@ -85,8 +85,10 @@ const USES_POST_EFFECTS: ReadonlySet<QualityPreset> = new Set(['balanced', 'high
  * first frame, every surface shader has to be compiled a second time.
  */
 export async function loadCityScene(preset: QualityPreset) {
-  const scene = await import('../scene/CityScene3D.js');
-  if (USES_POST_EFFECTS.has(preset)) await scene.loadPostEffects();
+  const [scene] = await Promise.all([
+    import('../scene/CityScene3D.js'),
+    USES_POST_EFFECTS.has(preset) ? import('../scene/PostEffects.js') : undefined,
+  ]);
   return scene;
 }
 
