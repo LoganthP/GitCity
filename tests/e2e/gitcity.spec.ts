@@ -227,13 +227,21 @@ test.describe('GitCity End-to-End Experience', () => {
     await expect(page).toHaveURL(/\/city\/octocat/);
   });
 
-  test('supports 2D fallback, building selection, theme switching, timeline, achievements, compare, and exports', async ({ page }) => {
+  test('switches the city from 3D to 2D', async ({ page }) => {
+    // Keep software WebGL startup separate from the 2D interaction checks.
+    test.setTimeout(90_000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 2 }));
     await page.goto('/city/octocat?theme=sakura');
-    // Allow for cold WebGL startup on the CI software renderer before switching to 2D.
-    await expect(page.getByTestId('floating-profile-card')).toBeVisible({ timeout: 20_000 });
-
-    // Switch to 2D fallback and select a building via Districts Finder
+    await expect(page.getByTestId('floating-profile-card')).toBeVisible({ timeout: 40_000 });
     await page.getByRole('button', { name: 'Switch to 2D renderer' }).click();
+    await expect(page.getByTestId('city-2d-fallback')).toBeVisible({ timeout: 20_000 });
+  });
+
+  test('supports 2D fallback, building selection, theme switching, timeline, achievements, compare, and exports', async ({ page }) => {
+    await use2DFallback(page);
+    await page.goto('/city/octocat?theme=sakura');
+    await expect(page.getByTestId('floating-profile-card')).toBeVisible();
     await expect(page.getByTestId('city-2d-fallback')).toBeVisible();
 
     await page.getByRole('button', { name: 'Districts' }).click();
