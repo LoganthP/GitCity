@@ -229,7 +229,8 @@ test.describe('GitCity End-to-End Experience', () => {
 
   test('supports 2D fallback, building selection, theme switching, timeline, achievements, compare, and exports', async ({ page }) => {
     await page.goto('/city/octocat?theme=sakura');
-    await expect(page.getByTestId('floating-profile-card')).toBeVisible();
+    // Allow for cold WebGL startup on the CI software renderer before switching to 2D.
+    await expect(page.getByTestId('floating-profile-card')).toBeVisible({ timeout: 20_000 });
 
     // Switch to 2D fallback and select a building via Districts Finder
     await page.getByRole('button', { name: 'Switch to 2D renderer' }).click();
