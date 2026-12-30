@@ -9,25 +9,26 @@ import { uiOverlayIsolationProps } from '../utils/uiEvents.js';
 
 interface AchievementsPanelProps {
   achievements: Achievement[];
+  loading?: boolean;
   onClose: () => void;
 }
 
-export function AchievementsPanel({ achievements, onClose }: AchievementsPanelProps) {
+export function AchievementsPanel({ achievements, loading = false, onClose }: AchievementsPanelProps) {
   const unlockedCount = achievements.filter((a) => a.unlocked).length;
 
   return (
     <div
       {...uiOverlayIsolationProps}
-      className="fixed z-30 inset-x-3 bottom-20 md:inset-x-auto md:left-4 md:bottom-24 md:w-[28rem] max-h-[60vh] overflow-y-auto rounded-2xl p-4 glass-panel"
+      className="dock-panel panel-in rounded-2xl p-4 glass-panel"
       data-testid="achievements-panel"
     >
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <Award className="w-5 h-5 text-[var(--accent-gold)]" />
           <div>
-            <h2 className="font-display text-base font-bold">GitCity Landmarks & Milestones</h2>
+            <h2 className="font-display text-base font-bold">Milestones</h2>
             <p className="text-[11px] text-[var(--text-secondary)]">
-              {unlockedCount} of {achievements.length} unlocked · GitCity metrics (distinct from official GitHub badges)
+              {loading ? 'Checking milestones…' : `${unlockedCount} of ${achievements.length} reached. These are GitCity's own, not GitHub badges.`}
             </p>
           </div>
         </div>
@@ -124,14 +125,15 @@ export function ComparePanel({
   return (
     <div
       {...uiOverlayIsolationProps}
-      className="fixed z-30 inset-x-3 bottom-20 md:inset-x-6 md:top-20 md:bottom-24 overflow-y-auto rounded-2xl p-5 glass-panel"
+      className="dock-panel panel-in rounded-2xl p-5 glass-panel"
+      data-size="full"
       data-testid="compare-panel"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-2">
           <GitCompare className="w-5 h-5 text-[var(--accent-primary)]" />
           <div>
-            <h2 className="font-display text-lg font-bold">Side-by-Side City Comparison</h2>
+            <h2 className="font-display text-lg font-bold">Compare cities</h2>
             <p className="text-xs text-[var(--text-secondary)]">
               Compare @{currentCity.username} against another public GitHub profile using aligned metric definitions.
             </p>

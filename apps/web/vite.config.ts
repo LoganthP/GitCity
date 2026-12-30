@@ -9,6 +9,23 @@ export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss()],
   // Read VITE_* variables from the repository-root .env (only VITE_-prefixed keys reach the bundle).
   envDir: '../../',
+  // Loaded on demand, so without this the dev server finds them mid-visit and reloads the page.
+  optimizeDeps: {
+    include: [
+      '@react-three/drei',
+      '@react-three/fiber',
+      '@react-three/postprocessing',
+      '@radix-ui/react-tooltip',
+      'fflate',
+      'framer-motion',
+      'gifenc',
+      'postprocessing',
+      'three',
+      'three/examples/jsm/exporters/GLTFExporter.js',
+      'three/examples/jsm/objects/Reflector.js',
+      'zustand/react/shallow',
+    ],
+  },
   server: {
     port: 5173,
     proxy: {
@@ -29,14 +46,12 @@ export default defineConfig(({ mode }) => ({
           if (/node_modules\/(postprocessing|n8ao|@react-three\/postprocessing|maath)\//.test(id)) {
             return undefined;
           }
+          // Used by the app shell as well as the 3D libraries, so it must not live in their chunk.
+          if (/node_modules\/(zustand|scheduler|use-sync-external-store)\//.test(id)) {
+            return 'react-vendor';
+          }
           if (id.includes('node_modules/three') || id.includes('@react-three')) {
             return 'three-vendor';
-          }
-          if (id.includes('node_modules/recharts')) {
-            return 'charts-vendor';
-          }
-          if (id.includes('node_modules/framer-motion')) {
-            return 'motion-vendor';
           }
           if (id.includes('node_modules/react')) {
             return 'react-vendor';

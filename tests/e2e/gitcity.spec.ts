@@ -192,6 +192,10 @@ test.describe('GitCity End-to-End Experience', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Every Commit Builds Your World.' })).toBeVisible();
 
+    // Let the opening animation finish, so the audit sees the page as it rests.
+    await page.waitForFunction(() =>
+      document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity),
+    );
     const axeResults = await new AxeBuilder({ page }).analyze();
     expect(axeResults.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')).toEqual([]);
 
@@ -201,6 +205,26 @@ test.describe('GitCity End-to-End Experience', () => {
 
     await expect(page).toHaveURL(/\/city\/octocat/);
     await expect(page.getByTestId('floating-profile-card')).toContainText('@octocat');
+  });
+
+  test('plays the opening on scroll and keeps the landing page usable without motion', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'The pinned opening is for wide screens.');
+    await page.goto('/');
+    const form = page.getByLabel('GitHub username or profile URL');
+    await expect(form).toBeVisible();
+    await page.mouse.wheel(0, 1100);
+    await expect(page.getByText('Push code. Watch it rise.')).toHaveCSS('visibility', 'visible');
+
+    // The reel's middle picture is the theme a new city opens with
+    await page.getByRole('link', { name: 'Themes', exact: true }).click();
+    await page.getByRole('button', { name: 'Next theme' }).click();
+    await expect(page.getByRole('button', { name: 'Sakura Village' })).toHaveAttribute('aria-pressed', 'true');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await form.fill('octocat');
+    await page.getByRole('button', { name: 'Generate My City' }).click();
+    await expect(page).toHaveURL(/\/city\/octocat/);
   });
 
   test('supports 2D fallback, building selection, theme switching, timeline, achievements, compare, and exports', async ({ page }) => {
@@ -286,13 +310,33 @@ test.describe('GitCity End-to-End Experience', () => {
     await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
     await page.getByRole('button', { name: 'Zoom out', exact: true }).click();
     await page.getByRole('button', { name: 'Fit entire city' }).click();
-    await page.getByRole('button', { name: 'Toggle orthographic projection' }).click();
-    await expect(page.getByRole('button', { name: 'Toggle orthographic projection' })).toHaveText('ORTHO');
+    const projection = page.getByRole('button', { name: 'Toggle orthographic projection' });
+    await projection.click();
+    await expect(projection).toHaveAttribute('aria-pressed', 'true');
     await page.getByRole('button', { name: 'Reset camera' }).click();
-    await expect(page.getByRole('button', { name: 'Toggle orthographic projection' })).toHaveText('PERSP');
+    await expect(projection).toHaveAttribute('aria-pressed', 'false');
+
+    // Every camera mode reports itself as the active one
+    for (const mode of ['Perspective view', 'Top-down map view', 'Cinematic flyover mode', 'First-person walk mode (WASD)', 'Isometric view']) {
+      await page.getByRole('button', { name: mode }).click();
+      await expect(page.getByRole('button', { name: mode })).toHaveAttribute('aria-pressed', 'true');
+    }
+
+    // Labels appear when the dock is expanded, and every quality preset can be chosen
+    await page.getByRole('button', { name: 'Show control labels' }).click();
+    await expect(page.getByTestId('control-dock')).toContainText('Fit entire city');
+    await page.getByRole('button', { name: 'Collapse control labels' }).click();
+    await page.getByRole('button', { name: 'Rendering quality', exact: true }).click();
+    for (const preset of ['Battery saver', 'Low', 'Balanced', 'High', 'Ultra', 'Low']) {
+      await page.getByRole('radio', { name: preset, exact: true }).click();
+      await expect(page.getByRole('radio', { name: preset, exact: true })).toHaveAttribute('aria-checked', 'true');
+    }
+    await page.getByRole('button', { name: 'Close rendering quality' }).click();
 
     // Open Animation & Day/Night Control Center
-    await page.getByRole('button', { name: 'Animation and day-night controls' }).click();
+    await page.getByRole('button', { name: 'Animation controls', exact: true }).click();
+    await expect(page.getByTestId('animation-control-center')).toContainText('Vehicles');
+    await page.getByRole('button', { name: 'Day and night controls' }).click();
     await expect(page.getByTestId('animation-control-center')).toBeVisible();
     await page.getByRole('button', { name: 'Sunset' }).click();
     await page.getByRole('button', { name: 'Close animation controls' }).click();
@@ -304,6 +348,114 @@ test.describe('GitCity End-to-End Experience', () => {
       await expect(page.getByTestId('restore-ui-bar')).toBeVisible();
       await page.getByRole('button', { name: 'Restore interface controls' }).click();
       await expect(page.getByTestId('floating-profile-card')).toBeVisible();
+    }
+  });
+
+  test('keeps the 3D city when the rendering quality changes', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'One real WebGL run is enough.');
+    test.setTimeout(90_000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 2 }));
+    await page.goto('/demo');
+    await expect(page.getByTestId('scene-progress')).toBeHidden({ timeout: 40_000 });
+    await page.getByRole('button', { name: 'Rendering quality', exact: true }).click();
+    for (const preset of ['Battery saver', 'Low']) {
+      await page.getByRole('radio', { name: preset, exact: true }).click();
+      await page.waitForTimeout(1500); // a lost context would be reported by now
+      await expect(page.getByTestId('city-2d-fallback')).toBeHidden({ timeout: 20_000 });
+      await expect(page.locator('canvas')).toBeVisible();
+    }
+  });
+
+  test('lists every repository of a district and opens each one', async ({ page }) => {
+    const base = normalizeGitHubFetchResult(makeMockFetchResult('manyrepos'));
+    const template = base.repositories[0]!;
+    const names = [
+      ...Array.from({ length: 29 }, (_, i) => ({ name: `ts-repo-${i + 1}`, language: 'TypeScript' })),
+      ...Array.from({ length: 10 }, (_, i) => ({ name: `py-repo-${i + 1}`, language: 'Python' })),
+    ];
+    const city = generateCityModel(
+      {
+        ...base,
+        repositories: names.map(({ name, language }) => ({
+          ...template,
+          id: name,
+          name,
+          nameWithOwner: `manyrepos/${name}`,
+          primaryLanguage: language,
+          topics: [],
+        })),
+      },
+      { themeId: 'emerald' },
+    );
+    let cityRequests = 0;
+    await use2DFallback(page);
+    await page.route('**/api/v1/city/manyrepos**', async (route) => {
+      cityRequests += 1;
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          data: city,
+          meta: { requestId: 'e2e-many', dataSource: 'github_graphql', fetchedAt: city.fetchedAt, cached: false, stale: false },
+        }),
+      });
+    });
+
+    await page.goto('/city/manyrepos');
+    await page.getByRole('button', { name: 'Districts' }).click();
+    const panel = page.getByTestId('districts-panel');
+    const rows = panel.getByTestId('repo-list').getByRole('listitem');
+    await expect(rows).toHaveCount(39);
+
+    await panel.getByRole('button', { name: /TypeScript Quarter/ }).click();
+    await expect(panel.getByTestId('repo-count')).toHaveText('29 repositories');
+    await expect(rows).toHaveCount(29);
+    for (let i = 1; i <= 29; i += 1) {
+      const row = panel.locator(`[data-repo="ts-repo-${i}"]`);
+      await row.click();
+      await expect(row).toHaveAttribute('aria-current', 'true');
+      await expect(page.getByTestId('contextual-inspector').getByRole('heading', { level: 2 })).toHaveText(`ts-repo-${i}`);
+    }
+
+    // Search stays inside the district, counts its matches and explains an empty result
+    await panel.getByLabel('Search repositories in city').fill('ts-repo-2');
+    await expect(panel.getByTestId('repo-count')).toHaveText('11 matches in 29 repositories');
+    await panel.getByLabel('Search repositories in city').fill('py-repo');
+    await expect(panel).toContainText('Nothing matches');
+    await panel.getByRole('button', { name: 'Search the whole city' }).click();
+    await expect(rows).toHaveCount(10);
+
+    // Back to the city
+    await panel.locator('[data-repo="py-repo-1"]').click();
+    await panel.getByRole('button', { name: 'Back to all districts' }).click();
+    await expect(page.getByTestId('contextual-inspector')).toBeHidden();
+    await expect(rows).toHaveCount(39);
+
+    // Changing the theme reuses the city in memory
+    await page.getByLabel('City theme').selectOption('neon');
+    await expect(page).toHaveURL(/theme=neon/);
+    await page.waitForTimeout(500);
+    expect(cityRequests).toBe(1);
+  });
+
+  test('shows analytics without covering the dock or the module bar', async ({ page, isMobile }) => {
+    await use2DFallback(page);
+    await page.goto('/city/octocat');
+    const modules = page.getByRole('navigation', { name: 'City explorer modules' });
+    await modules.getByRole('button', { name: 'Analytics' }).click();
+    await expect(page.getByTestId('analytics-drawer')).toContainText('Compare districts');
+    await page.getByRole('radio', { name: 'Commits' }).click();
+    const panel = (await page.getByTestId('analytics-drawer').boundingBox())!;
+    const bar = (await modules.boundingBox())!;
+    expect(panel.y + panel.height).toBeLessThanOrEqual(bar.y + 1);
+    if (isMobile) {
+      await expect(page.getByTestId('control-dock')).toBeHidden();
+    } else {
+      const dock = (await page.getByTestId('control-dock').boundingBox())!;
+      expect(dock.y + dock.height).toBeLessThanOrEqual(bar.y + 1);
+      expect(panel.x + panel.width).toBeLessThanOrEqual(dock.x);
     }
   });
 

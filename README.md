@@ -308,6 +308,7 @@ pnpm --filter @gitcity/api-server start     # serves the compiled API on PORT (d
 | `pnpm test:unit` | Unit tests only |
 | `pnpm test:integration` | Integration tests only |
 | `pnpm test:e2e` | Playwright E2E and accessibility tests |
+| `node scripts/capture-scene-assets.mjs` | After changing the 3D scene: refresh the shader list that keeps the first load fast (`previews` redraws the landing page stills) |
 | `pnpm format:check` | Repo security and policy checks |
 
 Run everything CI runs:

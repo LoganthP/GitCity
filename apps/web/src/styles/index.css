@@ -1,37 +1,82 @@
 @import "tailwindcss";
 
+/* Overpass descends from the lettering on US highway signs. */
+@font-face {
+  font-family: 'Overpass';
+  src: url('../assets/fonts/overpass-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+  /* The file's own metrics leave capitals sitting high inside buttons. */
+  ascent-override: 95%;
+  descent-override: 31%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Overpass';
+  src: url('../assets/fonts/overpass-latin-ext-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+  /* The file's own metrics leave capitals sitting high inside buttons. */
+  ascent-override: 95%;
+  descent-override: 31%;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@theme {
+  --font-sans: 'Overpass', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --radius-lg: 0.4rem;
+  --radius-xl: 0.55rem;
+  --radius-2xl: 0.8rem;
+  --radius-3xl: 1rem;
+  /* Settles without bouncing. */
+  --ease-glide: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Overshoots a little, then rests. */
+  --ease-spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1);
+}
+
+@custom-variant dark (&:where([data-ui-theme="dark"], [data-ui-theme="dark"] *));
+
 :root {
-  --bg-canvas: #eef4f1;
+  color-scheme: light;
+  --bg-canvas: #e9efec;
   --bg-surface: #ffffff;
-  --bg-surface-glass: rgba(255, 255, 255, 0.82);
-  --bg-surface-elevated: #f7faf8;
-  --text-primary: #172c2a;
-  --text-secondary: #526b66;
-  --accent-primary: #0f766e;
-  --accent-secondary: #3b5fbf;
-  --accent-gold: #e7b86a;
-  --border-subtle: #dce7e3;
-  --shadow-soft: 0 12px 32px rgba(23, 44, 42, 0.09);
-  --shadow-neu: 0 4px 12px rgba(23, 44, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --bg-surface-glass: rgba(252, 254, 253, 0.985);
+  --bg-surface-elevated: #f0f5f2;
+  --bg-hover: rgba(16, 35, 29, 0.07);
+  --text-primary: #10231d;
+  --text-secondary: #4a5f57;
+  --accent-primary: #00684a;
+  --accent-secondary: #2450b2;
+  --accent-gold: #f2b705;
+  --on-accent: #ffffff;
+  --border-subtle: #cfdad5;
+  --shadow-soft: 0 1px 2px rgba(10, 30, 23, 0.12), 0 10px 28px rgba(10, 30, 23, 0.14);
+  --shadow-neu: none;
+  /* Highway guide-sign green and lettering; the same in both themes, as on the road. */
+  --sign-green: #00583f;
+  --sign-white: #ffffff;
 }
 
 [data-ui-theme="dark"] {
-  --bg-canvas: #101b24;
-  --bg-surface: #192a35;
-  --bg-surface-glass: rgba(25, 42, 53, 0.84);
-  --bg-surface-elevated: #203442;
-  --text-primary: #eaf2f5;
-  --text-secondary: #a0b4c0;
-  --accent-primary: #65d5b8;
-  --accent-secondary: #8da9ff;
-  --accent-gold: #f0c975;
-  --border-subtle: #2c414e;
-  --shadow-soft: 0 16px 36px rgba(0, 0, 0, 0.35);
-  --shadow-neu: 0 4px 14px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  color-scheme: dark;
+  --bg-canvas: #0d1814;
+  --bg-surface: #182721;
+  --bg-surface-glass: rgba(18, 30, 25, 0.985);
+  --bg-surface-elevated: #20332b;
+  --bg-hover: rgba(234, 243, 239, 0.1);
+  --text-primary: #eaf3ef;
+  --text-secondary: #a6bbb2;
+  --accent-primary: #4cc38a;
+  --accent-secondary: #9ab6ff;
+  --accent-gold: #ffc93c;
+  --on-accent: #06231a;
+  --border-subtle: #2f453c;
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 30px rgba(0, 0, 0, 0.4);
 }
 
 [data-contrast="high"] {
   --border-subtle: currentColor;
+  --text-secondary: var(--text-primary);
 }
 
 * {
@@ -46,22 +91,28 @@ body,
   min-height: 100%;
   background-color: var(--bg-canvas);
   color: var(--text-primary);
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 
 .font-display {
-  font-family: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .font-mono-stat {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
 }
 
+:focus-visible {
+  outline: 2.5px solid var(--accent-secondary);
+  outline-offset: 2px;
+}
+
+/* Panels are nearly opaque instead of blurred: the browser has to redo a blur for every frame the
+   city draws behind it, for each panel and each of the scene's floating labels. */
 .glass-panel {
   background: var(--bg-surface-glass);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-soft);
 }
@@ -69,7 +120,6 @@ body,
 .tactile-surface {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  box-shadow: var(--shadow-neu);
 }
 
 .touch-target {
@@ -77,15 +127,595 @@ body,
   min-width: 44px;
 }
 
-/* Custom subtle scrollbars */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+/* White lettering is unreadable on the lighter dark-theme accents. */
+[data-ui-theme="dark"] [class*="bg-[var(--accent-"].text-white {
+  color: var(--on-accent);
 }
 
+.btn-primary {
+  background: var(--accent-primary);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+.btn-primary:hover {
+  filter: brightness(1.1);
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-xl);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.icon-btn > svg {
+  transition: transform 600ms var(--ease-spring);
+}
+.icon-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+.icon-btn:hover:not(:disabled) > svg {
+  transform: scale(1.18);
+}
+.icon-btn:active:not(:disabled) > svg {
+  transform: scale(0.88);
+}
+.icon-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* ---------------------------------------------------------------- Explorer layout
+   Left column, right column, dock and bottom bar each own a strip of the screen, so panels cannot
+   overlap whatever is open. */
+.explorer {
+  --edge: 0.75rem;
+  --top: 4.25rem;
+  --bottom: 4.75rem;
+  --dock: 5.1rem;
+  --column: min(24rem, calc(100vw - 2 * var(--edge)));
+}
+.explorer[data-dock="open"] {
+  --dock: 20.25rem;
+}
+
+.left-column,
+.right-column {
+  position: fixed;
+  z-index: 20;
+  top: var(--top);
+  bottom: var(--bottom);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+.left-column {
+  left: var(--edge);
+  width: var(--column);
+}
+.right-column {
+  right: calc(var(--edge) + var(--dock) + 0.5rem);
+  width: 21rem;
+  align-items: flex-end;
+}
+.left-column > *,
+.right-column > * {
+  pointer-events: auto;
+}
+
+.dock-panel {
+  width: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.dock-panel[data-size="wide"] {
+  width: min(52rem, calc(100vw - 2 * var(--edge) - var(--dock) - 0.5rem));
+}
+.dock-panel[data-size="full"] {
+  width: calc(100vw - 2 * var(--edge) - var(--dock) - 0.5rem);
+}
+
+.control-dock {
+  position: fixed;
+  z-index: 25;
+  top: var(--top);
+  right: var(--edge);
+  width: var(--dock);
+  max-height: calc(100dvh - var(--top) - var(--bottom));
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.control-dock::-webkit-scrollbar {
+  display: none;
+}
+
+.minimap-slot {
+  margin-top: auto;
+}
+@media (max-height: 860px) {
+  .right-column[data-inspecting="true"] .minimap-slot {
+    display: none;
+  }
+}
+
+@media (max-width: 1279px) {
+  .explorer[data-dock="open"] .minimap-slot {
+    display: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  .minimap-slot {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .explorer {
+    --edge: 0.5rem;
+    --top: 3.75rem;
+    --bottom: 4.5rem;
+  }
+  .left-column {
+    width: auto;
+    right: calc(var(--edge) + var(--dock) + 0.5rem);
+  }
+  /* Panels become sheets above the bottom bar. */
+  .left-column .dock-panel,
+  .right-column .dock-panel {
+    position: fixed;
+    z-index: 30;
+    left: var(--edge);
+    right: var(--edge);
+    bottom: var(--bottom);
+    width: auto;
+    max-height: 56dvh;
+  }
+  /* Panels opened from the dock leave it reachable. */
+  .right-column .dock-panel {
+    right: calc(var(--edge) + var(--dock) + 0.5rem);
+  }
+  .explorer[data-dock="open"] .left-column,
+  .explorer[data-dock="open"] .right-column {
+    display: none;
+  }
+  /* A module sheet takes the full width; the dock returns when it closes. */
+  .explorer:not([data-panel="explore"]) .control-dock,
+  .explorer:not([data-panel="explore"], [data-panel="districts"]) .right-column {
+    display: none;
+  }
+  /* Browsing repositories: details above, the list below. */
+  .explorer[data-panel="districts"] .right-column .dock-panel {
+    top: var(--top);
+    bottom: auto;
+    right: var(--edge);
+    max-height: 32dvh;
+  }
+  .explorer[data-panel="districts"] .left-column .dock-panel {
+    max-height: 48dvh;
+  }
+}
+
+.panel-in {
+  animation: panel-in 420ms var(--ease-spring);
+}
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+/* Holds one animated panel in a column and lets it shrink to the space available. */
+.panel-slot {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  width: 100%;
+}
+.panel-slot > .panel-in {
+  animation: none;
+}
+
+/* While the 3D engine loads, the 2D city goes up block by block... */
+.city-rising .city-block {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: city-block 700ms calc(var(--i) * 14ms + 80ms) var(--ease-spring) backwards;
+}
+@keyframes city-block {
+  from {
+    opacity: 0;
+    transform: translateY(-34px) scaleY(0.1);
+  }
+}
+/* ...and then dissolves into it. */
+.city-stand-in {
+  transition: opacity 900ms ease, transform 1100ms var(--ease-glide);
+}
+.city-stand-in[data-leaving='true'] {
+  opacity: 0;
+  transform: scale(1.12);
+  pointer-events: none;
+}
+
+.grow-bar {
+  transition: width 700ms var(--ease-glide);
+  transform-origin: 0 50%;
+  animation: grow-bar 900ms 120ms var(--ease-glide) backwards;
+}
+@keyframes grow-bar {
+  from {
+    transform: scaleX(0);
+  }
+}
+.dock-icon {
+  transition: transform 550ms var(--ease-spring);
+}
+button:hover > .dock-icon {
+  transform: scale(1.2) rotate(-5deg);
+}
+button:active > .dock-icon {
+  transform: scale(0.85);
+}
+.control-dock {
+  transition: width 420ms var(--ease-glide);
+}
+.right-column {
+  transition: right 420ms var(--ease-glide);
+}
+
+.repo-row {
+  transition: background-color 180ms ease, transform 450ms var(--ease-glide);
+}
+.repo-row:hover {
+  transform: translateX(4px);
+}
+.repo-row:active {
+  transform: scale(0.985);
+}
+
+.map-fade {
+  transition: opacity 500ms ease;
+}
+
+/* ---------------------------------------------------------------- Movement */
+.spring {
+  transition: transform 700ms var(--ease-spring), box-shadow 300ms ease, background-color 200ms ease;
+}
+.lean {
+  transition: translate 500ms var(--ease-glide), scale 500ms var(--ease-spring), box-shadow 250ms ease;
+}
+.lean:hover {
+  scale: 1.03;
+  box-shadow: 0 12px 26px -8px rgba(0, 20, 14, 0.5);
+}
+.lean:active {
+  scale: 0.96;
+}
+.swap-in {
+  animation: swap-in 500ms var(--ease-glide);
+}
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.spin-in {
+  animation: spin-in 600ms var(--ease-spring);
+}
+@keyframes spin-in {
+  from {
+    transform: rotate(-120deg) scale(0.4);
+  }
+}
+
+.letter {
+  display: inline-block;
+  animation: letter 900ms calc(var(--i) * 24ms + 150ms) var(--ease-glide) backwards;
+}
+@keyframes letter {
+  from {
+    opacity: 0;
+    transform: translateY(0.75em) rotate(14deg) scale(0.7);
+  }
+}
+.sign-in {
+  animation: sign-in 1100ms var(--ease-glide) backwards;
+}
+@keyframes sign-in {
+  from {
+    opacity: 0;
+    translate: 0 60px;
+  }
+}
+
+.rise-word {
+  display: inline-block;
+  overflow: clip;
+  overflow-clip-margin: 0.1em;
+  vertical-align: top;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+  white-space: pre;
+}
+.rise-word > span {
+  display: inline-block;
+  transition: transform 1000ms calc(var(--i) * 65ms) var(--ease-glide);
+}
+.rise[data-seen='false'] .rise-word > span {
+  transform: translateY(115%) rotate(7deg);
+}
+
+/* Sheets that slide over one another. */
+.sheet {
+  position: relative;
+}
+.sheet-face {
+  position: relative;
+  border-radius: 2rem 2rem 0 0;
+  box-shadow: 0 -18px 50px -22px rgba(0, 20, 14, 0.45);
+}
+.sheet-face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #04140e;
+  opacity: var(--cover, 0);
+  pointer-events: none;
+}
+@media (min-width: 1024px) {
+  .sheet {
+    position: sticky;
+    top: var(--stick, 3.5rem);
+  }
+  .sheet-face {
+    min-height: calc(100vh - 3.5rem);
+    transform-origin: 50% 0;
+  }
+}
+
+.theme-reel {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  perspective: 1400px;
+  padding: 2.25rem calc((100% - min(46rem, 78vw)) / 2) 1.75rem;
+}
+.theme-frame {
+  position: relative;
+  flex: none;
+  width: min(46rem, 78vw);
+  scroll-snap-align: center;
+  transform-style: preserve-3d;
+}
+.theme-face {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 52vh;
+  border-radius: 1.4rem;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: 0 26px 60px -20px rgba(0, 20, 14, 0.6);
+}
+.theme-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 900ms var(--ease-glide);
+}
+.theme-face:hover img {
+  transform: scale(1.05);
+}
+.theme-face[aria-pressed='true'] {
+  outline: 4px solid var(--accent-primary);
+  outline-offset: 5px;
+}
+
+.key-row {
+  transition: transform 700ms var(--ease-glide), background-color 350ms ease;
+}
+.key-row dt {
+  color: var(--text-secondary);
+  font-weight: 500;
+  transition: color 350ms ease, font-weight 500ms var(--ease-glide);
+}
+.key-row[data-on='true'] {
+  transform: translateX(0.6rem);
+  background: var(--bg-surface-elevated);
+}
+.key-row[data-on='true'] dt {
+  color: var(--text-primary);
+  font-weight: 850;
+}
+
+.tower-floor,
+.tower-part {
+  transition: transform 800ms var(--ease-spring), opacity 250ms ease;
+}
+.tower-floor {
+  transition-delay: calc(var(--i, 0) * 55ms);
+}
+.tower-floor[data-on='false'] {
+  opacity: 0;
+  transform: translateY(-46px);
+}
+.tower-part {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.tower-part[data-on='false'] {
+  opacity: 0;
+  transform: scaleY(0.05);
+}
+.tower-rider {
+  transition: transform 900ms var(--ease-glide);
+}
+.tower path {
+  transition: fill 500ms ease;
+}
+.tower-star {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: star-turn 5s ease-in-out infinite alternate;
+}
+@keyframes star-turn {
+  from {
+    transform: translate(210px, 282px) rotate(-14deg);
+  }
+  to {
+    transform: translate(210px, 282px) rotate(14deg) scale(1.12);
+  }
+}
+
+.landing-flash {
+  position: absolute;
+  left: 63%;
+  top: 52%;
+  width: 34vmin;
+  height: 20vmin;
+  border-radius: 50%;
+  border: 3px solid var(--accent-gold);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Signs that fly over the hero. */
+.fly {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  white-space: nowrap;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #10231d;
+  backface-visibility: visible;
+}
+.fly-commit {
+  padding: 0.7rem 1.1rem;
+  border-radius: 0.8rem;
+  background: #fff;
+  box-shadow: 0 22px 40px -16px rgba(0, 20, 14, 0.65);
+}
+.fly-commit i {
+  width: 0.95rem;
+  height: 0.95rem;
+  border-radius: 50%;
+  border: 4px solid var(--sign-green);
+}
+.fly-guide {
+  padding: 0.3rem;
+  border-radius: 0.8rem;
+  color: #fff;
+  box-shadow: 0 22px 40px -16px rgba(0, 20, 14, 0.65);
+}
+.fly-guide > span {
+  padding: 0.5rem 1.2rem;
+  border: 2px solid #fff;
+  border-radius: 0.55rem;
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+.fly-diamond {
+  width: 6.2rem;
+  height: 6.2rem;
+  justify-content: center;
+  border-radius: 0.9rem;
+  background: #f2b705;
+  border: 3px solid #1c1600;
+  rotate: 45deg;
+  box-shadow: 14px 14px 34px -10px rgba(0, 20, 14, 0.6);
+}
+.fly-diamond > span {
+  rotate: -45deg;
+  text-align: center;
+  font-size: 1.35rem;
+  line-height: 1.05;
+  font-weight: 900;
+  color: #1c1600;
+}
+.fly-diamond b {
+  display: block;
+  font-size: 1.6rem;
+}
+.fly-work {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  padding: 0.75rem 1.2rem;
+  border-radius: 0.6rem;
+  background: #f07f1a;
+  border: 3px solid #1c1600;
+  color: #1c1600;
+  box-shadow: 0 22px 40px -16px rgba(0, 20, 14, 0.65);
+}
+.fly-work b {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.fly-street {
+  padding: 0.5rem 1.3rem;
+  border-radius: 0.35rem;
+  background: var(--sign-green);
+  color: #fff;
+  outline: 2px solid #fff;
+  outline-offset: -5px;
+  box-shadow: 0 22px 40px -16px rgba(0, 20, 14, 0.65);
+}
+.fly-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1rem);
+  gap: 0.28rem;
+  padding: 0.8rem;
+  border-radius: 0.8rem;
+  background: #0d1814;
+  box-shadow: 0 22px 40px -16px rgba(0, 20, 14, 0.65);
+}
+.fly-days i {
+  height: 1rem;
+  border-radius: 3px;
+  background: #4cc38a;
+}
+
+/* ---------------------------------------------------------------- Landing guide sign */
+.guide-sign {
+  background: var(--sign-green);
+  color: var(--sign-white);
+  border-radius: 1.1rem;
+  padding: 0.4rem;
+  box-shadow: 0 2px 4px rgba(0, 20, 14, 0.3), 0 24px 60px rgba(0, 20, 14, 0.38);
+}
+.guide-sign-face {
+  border: 3px solid var(--sign-white);
+  border-radius: 0.8rem;
+}
+.guide-sign :focus-visible {
+  outline-color: var(--accent-gold);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
 ::-webkit-scrollbar-thumb {
   background: var(--border-subtle);
+  border: 2px solid transparent;
+  background-clip: padding-box;
   border-radius: 9999px;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -97,6 +727,10 @@ body,
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+[data-motion="reduced"] .rise .rise-word > span {
+  transform: none;
 }
 
 [data-motion="reduced"] *,

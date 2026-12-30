@@ -1,94 +1,145 @@
-import { BarChart3, ChevronDown, ChevronUp } from 'lucide-react';
-import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import type { CityModel } from '@gitcity/shared-types';
+import { memo, useMemo, useState } from 'react';
+import { BarChart3, X } from 'lucide-react';
+import type { CityDistrict, CityModel } from '@gitcity/shared-types';
+import { summariseDistricts } from '../utils/cityData.js';
 import { uiOverlayIsolationProps } from '../utils/uiEvents.js';
 
 interface AnalyticsDrawerProps {
   city: CityModel;
-  open: boolean;
-  onToggle: () => void;
+  onSelectDistrict: (district: CityDistrict) => void;
+  onClose: () => void;
 }
 
-export function AnalyticsDrawer({ city, open, onToggle }: AnalyticsDrawerProps) {
-  const topLanguages = city.languageBreakdown.slice(0, 7);
+type Metric = 'repos' | 'stars' | 'forks' | 'commits';
+const METRICS: Array<{ id: Metric; label: string }> = [
+  { id: 'repos', label: 'Repos' },
+  { id: 'stars', label: 'Stars' },
+  { id: 'forks', label: 'Forks' },
+  { id: 'commits', label: 'Commits' },
+];
 
+function Bar({ label, value, max, swatch, detail }: { label: string; value: number | null; max: number; swatch: string; detail?: string }) {
   return (
-    <div
-      {...uiOverlayIsolationProps}
-      className="fixed z-20 left-3 md:left-4 bottom-20 md:bottom-24 max-w-[calc(100vw-1.5rem)] md:w-96"
-    >
-      <button
-        type="button"
-        onClick={onToggle}
-        className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold glass-panel cursor-pointer touch-target"
-        aria-expanded={open}
-      >
-        <BarChart3 className="w-4 h-4 text-[var(--accent-primary)]" />
-        City Analytics
-        {open ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
-      </button>
-
-      {open && (
-        <div className="mt-2 rounded-2xl p-4 glass-panel space-y-3" data-testid="analytics-drawer">
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="p-2 rounded-xl tactile-surface">
-              <div className="text-[10px] text-[var(--text-secondary)] uppercase">Longest Streak</div>
-              <div className="font-mono-stat text-sm font-bold">
-                {city.calendarPark.available ? `${city.stats.longestStreak}d` : 'N/A'}
-              </div>
-            </div>
-            <div className="p-2 rounded-xl tactile-surface">
-              <div className="text-[10px] text-[var(--text-secondary)] uppercase">Active Days</div>
-              <div className="font-mono-stat text-sm font-bold">
-                {city.calendarPark.available ? city.stats.activeDays : 'N/A'}
-              </div>
-            </div>
-            <div className="p-2 rounded-xl tactile-surface">
-              <div className="text-[10px] text-[var(--text-secondary)] uppercase">Languages</div>
-              <div className="font-mono-stat text-sm font-bold">{city.stats.languagesCount}</div>
-            </div>
-          </div>
-
-          <div>
-            <div className="text-xs font-semibold mb-2">Primary Languages (by Repository Count)</div>
-            <div className="h-44 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={topLanguages} layout="vertical" margin={{ left: 10, right: 12 }}>
-                  <XAxis type="number" hide />
-                  <YAxis
-                    type="category"
-                    dataKey="language"
-                    width={86}
-                    tick={{ fontSize: 11, fill: 'var(--text-secondary)' }}
-                  />
-                  <Tooltip
-                    formatter={(value) => [`${value} repos`, 'Repositories']}
-                    contentStyle={{
-                      background: 'var(--bg-surface)',
-                      border: '1px solid var(--border-subtle)',
-                      borderRadius: '10px',
-                      fontSize: '12px',
-                    }}
-                  />
-                  <Bar dataKey="repoCount" radius={[0, 6, 6, 0]}>
-                    {topLanguages.map((entry) => (
-                      <Cell key={entry.language} fill={entry.color} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          {city.stats.aggregatedClustersCount > 0 && (
-            <p className="text-[11px] text-[var(--text-secondary)]">
-              Large profile mode active: {city.stats.representedRepositories} repositories represented
-              across {city.stats.totalBuildings} structures ({city.stats.aggregatedClustersCount}{' '}
-              district clusters).
-            </p>
-          )}
-        </div>
-      )}
-    </div>
+    <span className="block w-full">
+      <span className="flex items-baseline justify-between gap-2 text-[13px]">
+        <span className="flex items-center gap-1.5 min-w-0 font-semibold">
+          <span className="w-2.5 h-2.5 rounded-[3px] shrink-0" style={{ backgroundColor: swatch }} aria-hidden />
+          <span className="truncate">{label}</span>
+        </span>
+        <span className="shrink-0 font-mono-stat">
+          {value === null ? <span className="text-[var(--text-secondary)]">Not available</span> : value.toLocaleString()}
+          {detail && <span className="ml-1.5 text-[var(--text-secondary)]">{detail}</span>}
+        </span>
+      </span>
+      <span className="block h-1.5 mt-1 rounded-full bg-[var(--bg-hover)] overflow-hidden" aria-hidden>
+        <span
+          className="block h-full rounded-full bg-[var(--accent-primary)] grow-bar"
+          style={{ width: value ? `max(4px, ${(value / (max || 1)) * 100}%)` : 0 }}
+        />
+      </span>
+    </span>
   );
 }
+
+export const AnalyticsDrawer = memo(function AnalyticsDrawer({ city, onSelectDistrict, onClose }: AnalyticsDrawerProps) {
+  const [metric, setMetric] = useState<Metric>('repos');
+  const districts = useMemo(
+    () => summariseDistricts(city).sort((a, b) => (b[metric] ?? -1) - (a[metric] ?? -1)),
+    [city, metric],
+  );
+  const { stats, calendarPark } = city;
+  const topLanguage = Math.max(...city.languageBreakdown.map((l) => l.repoCount), 1);
+  const topDistrict = Math.max(...districts.map((d) => d[metric] ?? 0), 1);
+  const calendarOnly = (value: string) => (calendarPark.available ? value : 'Not available');
+
+  const facts: Array<[string, string]> = [
+    ['Contributions', stats.totalContributions !== null ? stats.totalContributions.toLocaleString() : 'Not available'],
+    ['Commits, all repositories', stats.totalCommits !== null ? stats.totalCommits.toLocaleString() : 'Not available'],
+    ['Longest streak', calendarOnly(`${stats.longestStreak} days`)],
+    ['Current streak', calendarOnly(`${stats.currentStreak} days`)],
+    ['Active days', calendarOnly(stats.activeDays.toLocaleString())],
+    ['Forks received', stats.totalForks.toLocaleString()],
+  ];
+
+  return (
+    <section
+      {...uiOverlayIsolationProps}
+      aria-label="City analytics"
+      data-testid="analytics-drawer"
+      className="dock-panel panel-in rounded-2xl glass-panel"
+    >
+      <div className="sticky top-0 z-10 flex items-center justify-between p-3 pb-2 rounded-t-2xl bg-[var(--bg-surface-glass)] border-b border-[var(--border-subtle)]">
+        <h2 className="flex items-center gap-2 text-base font-bold">
+          <BarChart3 className="w-5 h-5 text-[var(--accent-primary)]" aria-hidden /> Analytics
+        </h2>
+        <button type="button" onClick={onClose} className="icon-btn" aria-label="Close analytics">
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      <div className="p-4 space-y-5">
+        <dl className="grid grid-cols-2 gap-x-6 text-[13px]">
+          {facts.map(([label, value]) => (
+            <div key={label} className="py-1.5 border-b border-[var(--border-subtle)]">
+              <dt className="text-[var(--text-secondary)]">{label}</dt>
+              <dd className={`font-mono-stat ${value === 'Not available' ? 'text-[var(--text-secondary)]' : 'text-lg leading-tight font-bold'}`}>
+                {value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+
+        <div>
+          <h3 className="mb-2 text-sm font-bold">Repositories by main language</h3>
+          <ul className="space-y-2">
+            {city.languageBreakdown.map((l) => (
+              <li key={l.language}>
+                <Bar label={l.language} value={l.repoCount} max={topLanguage} swatch={l.color} detail={`${Math.round(l.percentage)}%`} />
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div>
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <h3 className="text-sm font-bold">Compare districts</h3>
+            <div role="radiogroup" aria-label="District measure" className="flex rounded-xl p-0.5 bg-[var(--bg-hover)]">
+              {METRICS.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={metric === m.id}
+                  onClick={() => setMetric(m.id)}
+                  className={`px-2 py-1 rounded-lg text-xs font-bold cursor-pointer ${metric === m.id ? 'bg-[var(--bg-surface)] shadow-sm' : ''}`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <ul className="-mx-2">
+            {districts.map((d) => (
+              <li key={d.district.id}>
+                <button
+                  type="button"
+                  onClick={() => onSelectDistrict(d.district)}
+                  className="w-full px-2 py-1.5 rounded-xl text-left cursor-pointer hover:bg-[var(--bg-hover)]"
+                >
+                  <Bar label={d.district.name} value={d[metric]} max={topDistrict} swatch={d.district.accentColor} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {stats.aggregatedClustersCount > 0 && (
+          <p className="text-xs text-[var(--text-secondary)]">
+            This is a large profile, so {stats.representedRepositories.toLocaleString()} repositories share{' '}
+            {stats.totalBuildings.toLocaleString()} buildings. {stats.aggregatedClustersCount} of them stand for several repositories.
+          </p>
+        )}
+      </div>
+    </section>
+  );
+});

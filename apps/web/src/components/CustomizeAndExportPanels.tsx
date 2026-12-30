@@ -127,7 +127,7 @@ export function CustomizationStudio({ city, onClose }: CustomizationStudioProps)
   return (
     <div
       {...uiOverlayIsolationProps}
-      className="fixed z-30 inset-x-3 bottom-20 md:inset-x-auto md:left-4 md:bottom-24 md:w-[30rem] max-h-[62vh] overflow-y-auto rounded-2xl p-4 glass-panel space-y-4"
+      className="dock-panel panel-in rounded-2xl p-4 glass-panel space-y-4"
       data-testid="customization-studio"
     >
       <div className="flex items-center justify-between">
@@ -1009,7 +1009,8 @@ ${includeWorkflow
   return (
     <div
       {...uiOverlayIsolationProps}
-      className="fixed z-30 inset-x-3 bottom-20 md:inset-x-auto md:left-4 md:bottom-24 md:w-[42rem] lg:w-[52rem] max-h-[72vh] overflow-y-auto overscroll-contain rounded-2xl p-4 glass-panel space-y-3.5"
+      className="dock-panel panel-in rounded-2xl p-4 glass-panel space-y-3.5"
+      data-size="wide"
       data-testid="export-panel"
     >
       <div className="flex items-center justify-between">

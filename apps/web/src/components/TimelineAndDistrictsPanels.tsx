@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Clock, Info, Layers, Pause, Play, Search, X } from 'lucide-react';
-import type { CityBuilding, CityDistrict, CityModel, TimelineResponse } from '@gitcity/shared-types';
+import { useEffect } from 'react';
+import { Clock, Info, Pause, Play, X } from 'lucide-react';
+import type { TimelineResponse } from '@gitcity/shared-types';
 import { useCityStore } from '../stores/cityStore.js';
 import { uiOverlayIsolationProps } from '../utils/uiEvents.js';
 
 interface TimelinePanelProps {
   timeline: TimelineResponse | undefined;
+  loading?: boolean;
   selectedYear: number | null;
   onSelectYear: (year: number) => void;
   onClose: () => void;
@@ -13,6 +14,7 @@ interface TimelinePanelProps {
 
 export function TimelinePanel({
   timeline,
+  loading = false,
   selectedYear,
   onSelectYear,
   onClose,
@@ -43,16 +45,16 @@ export function TimelinePanel({
   return (
     <div
       {...uiOverlayIsolationProps}
-      className="fixed z-30 inset-x-3 bottom-20 md:inset-x-auto md:left-4 md:bottom-24 md:w-[30rem] max-h-[62vh] overflow-y-auto rounded-2xl p-4 glass-panel space-y-3"
+      className="dock-panel panel-in rounded-2xl p-4 glass-panel space-y-3"
       data-testid="timeline-panel"
     >
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Clock className="w-5 h-5 text-[var(--accent-primary)]" />
           <div>
-            <h2 className="font-display text-base font-bold">City Evolution & Time Travel</h2>
+            <h2 className="font-display text-base font-bold">City timeline</h2>
             <p className="text-[11px] text-[var(--text-secondary)]">
-              Reconstructed from public repository creation dates & contribution calendar
+              Rebuilt from repository creation dates and the contribution calendar
             </p>
           </div>
         </div>
@@ -69,6 +71,12 @@ export function TimelinePanel({
           <X className="w-4 h-4" />
         </button>
       </div>
+
+      {!timeline && (
+        <p role="status" className="text-sm text-[var(--text-secondary)]">
+          {loading ? 'Loading the timeline…' : 'No timeline is available for this profile.'}
+        </p>
+      )}
 
       {timeline && (
         <>
@@ -188,120 +196,4 @@ export function TimelinePanel({
   );
 }
 
-interface DistrictsPanelProps {
-  city: CityModel;
-  onSelectDistrict: (district: CityDistrict) => void;
-  onSelectBuilding: (building: CityBuilding) => void;
-  onClose: () => void;
-}
-
-export function DistrictsPanel({
-  city,
-  onSelectDistrict,
-  onSelectBuilding,
-  onClose,
-}: DistrictsPanelProps) {
-  const [query, setQuery] = useState('');
-
-  const filteredBuildings = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return city.buildings.slice(0, 12);
-    return city.buildings
-      .filter(
-        (b) =>
-          b.name.toLowerCase().includes(q) ||
-          (b.primaryLanguage?.toLowerCase().includes(q) ?? false),
-      )
-      .slice(0, 20);
-  }, [city.buildings, query]);
-
-  return (
-    <div
-      {...uiOverlayIsolationProps}
-      className="fixed z-30 inset-x-3 bottom-20 md:inset-x-auto md:left-4 md:bottom-24 md:w-[28rem] max-h-[62vh] overflow-y-auto rounded-2xl p-4 glass-panel space-y-3"
-      data-testid="districts-panel"
-    >
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Layers className="w-5 h-5 text-[var(--accent-primary)]" />
-          <h2 className="font-display text-base font-bold">Districts & Repository Finder</h2>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="p-2 rounded-xl hover:bg-black/5 cursor-pointer touch-target"
-          aria-label="Close districts panel"
-        >
-          <X className="w-4 h-4" />
-        </button>
-      </div>
-
-      <div className="relative">
-        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]" />
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search & focus a repository or language…"
-          className="w-full pl-9 pr-3 py-2 rounded-xl text-sm tactile-surface outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
-          aria-label="Search repositories in city"
-        />
-      </div>
-
-      <div className="space-y-1.5">
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-          Technology Districts ({city.districts.length})
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-          {city.districts.map((d) => (
-            <button
-              key={d.id}
-              type="button"
-              onClick={() => onSelectDistrict(d)}
-              className="text-left p-2.5 rounded-xl tactile-surface hover:border-[var(--accent-primary)] transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-1.5 text-xs font-semibold">
-                <span
-                  className="w-2.5 h-2.5 rounded-full shrink-0"
-                  style={{ backgroundColor: d.accentColor }}
-                />
-                <span className="truncate">{d.name}</span>
-              </div>
-              <div className="text-[11px] text-[var(--text-secondary)] mt-0.5 font-mono-stat">
-                {d.representedReposCount} repos · ★ {d.totalStars}
-              </div>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="space-y-1.5">
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-          Repositories ({filteredBuildings.length})
-        </div>
-        <div className="space-y-1 max-h-44 overflow-y-auto pr-1">
-          {filteredBuildings.map((b) => (
-            <button
-              key={b.id}
-              type="button"
-              onClick={() => onSelectBuilding(b)}
-              className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl tactile-surface text-xs hover:border-[var(--accent-primary)] cursor-pointer"
-            >
-              <span className="font-medium truncate">{b.name}</span>
-              <span className="font-mono-stat text-[11px] text-[var(--text-secondary)] shrink-0">
-                {b.primaryLanguage ?? '—'} · ★ {b.metrics.stars}
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="p-2.5 rounded-xl bg-black/[0.03] dark:bg-white/[0.04] text-[11px] text-[var(--text-secondary)] space-y-1">
-        <div className="font-semibold text-[var(--text-primary)]">GitHub-to-City Legend</div>
-        <div>• Building Height = logarithmic default-branch commits (neutral if unavailable)</div>
-        <div>• Rooftop Octahedron = stars received · Side Blocks = forks</div>
-        <div>• Cranes = PR activity · Energy Towers = contribution streaks</div>
-      </div>
-    </div>
-  );
-}
+export { DistrictsPanel } from './explorer/DistrictsPanel.js';

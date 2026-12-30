@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { CityBuilding, CityModel } from '@gitcity/shared-types';
 import { getThemeById } from '@gitcity/theme-sdk';
+import { useCityStore } from '../stores/cityStore.js';
 
 interface CityCanvas2DFallbackProps {
   city: CityModel;
@@ -9,6 +10,8 @@ interface CityCanvas2DFallbackProps {
   onSelectBuilding?: (building: CityBuilding) => void;
   compact?: boolean;
   reasonLabel?: string;
+  /** Build the city up block by block when it first appears. */
+  rising?: boolean;
 }
 
 /**
@@ -22,9 +25,18 @@ export function CityCanvas2DFallback({
   onSelectBuilding,
   compact = false,
   reasonLabel,
+  rising = false,
 }: CityCanvas2DFallbackProps) {
   const theme = getThemeById(themeId);
   const [zoom, setZoom] = useState(1);
+
+  // The same zoom, fit and reset controls work in 2D and 3D.
+  const command = useCityStore((s) => (compact ? null : s.cameraCommand));
+  useEffect(() => {
+    if (command?.type === 'zoom_in') setZoom((z) => Math.min(2.2, z + 0.2));
+    else if (command?.type === 'zoom_out') setZoom((z) => Math.max(0.6, z - 0.2));
+    else if (command?.type === 'fit_city' || command?.type === 'reset') setZoom(1);
+  }, [command]);
 
   const width = compact ? 640 : 1100;
   const height = compact ? 380 : 680;
@@ -62,7 +74,7 @@ export function CityCanvas2DFallback({
 
   return (
     <div
-      className="relative w-full h-full overflow-hidden select-none flex items-center justify-center"
+      className={`${rising ? 'city-rising' : ''} relative w-full h-full overflow-hidden select-none flex items-center justify-center`}
       style={{
         background: `linear-gradient(180deg, ${theme.palette.sky} 0%, ${theme.palette.skyHorizon} 100%)`,
       }}
@@ -71,27 +83,6 @@ export function CityCanvas2DFallback({
       {reasonLabel && (
         <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 px-3 py-1 rounded-full text-xs font-medium glass-panel">
           {reasonLabel}
-        </div>
-      )}
-
-      {!compact && (
-        <div className="absolute top-20 right-4 z-10 flex gap-1.5">
-          <button
-            type="button"
-            onClick={() => setZoom((z) => Math.min(2.2, z + 0.2))}
-            className="px-2.5 py-1.5 rounded-lg text-xs font-semibold glass-panel cursor-pointer"
-            aria-label="Zoom in 2D view"
-          >
-            +
-          </button>
-          <button
-            type="button"
-            onClick={() => setZoom((z) => Math.max(0.6, z - 0.2))}
-            className="px-2.5 py-1.5 rounded-lg text-xs font-semibold glass-panel cursor-pointer"
-            aria-label="Zoom out 2D view"
-          >
-            −
-          </button>
         </div>
       )}
 
@@ -127,7 +118,7 @@ export function CityCanvas2DFallback({
           );
         })}
 
-        {sortedBuildings.map((b) => {
+        {sortedBuildings.map((b, order) => {
           const hw = b.footprint.width / 2;
           const hd = b.footprint.depth / 2;
           const h = b.height * 0.85;
@@ -148,7 +139,8 @@ export function CityCanvas2DFallback({
           return (
             <g
               key={b.id}
-              className={onSelectBuilding ? 'cursor-pointer transition-opacity hover:opacity-90' : undefined}
+              className={`city-block ${onSelectBuilding ? 'cursor-pointer transition-opacity hover:opacity-90' : ''}`}
+              style={rising ? ({ '--i': (order / sortedBuildings.length) * Math.min(60, sortedBuildings.length) } as React.CSSProperties) : undefined}
               onClick={onSelectBuilding ? () => onSelectBuilding(b) : undefined}
               role={onSelectBuilding ? 'button' : undefined}
               tabIndex={onSelectBuilding ? 0 : undefined}

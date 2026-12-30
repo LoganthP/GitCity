@@ -1,10 +1,5 @@
 import { create } from 'zustand';
-import {
-  recommendQualityPreset,
-  type CameraViewMode,
-  type CinematicTourType,
-  type QualityPreset,
-} from '@gitcity/renderer-3d';
+import type { CameraViewMode, CinematicTourType, QualityPreset } from '@gitcity/renderer-3d';
 import {
   CityCustomizationSchema,
   type CalendarParkTile,
@@ -13,6 +8,7 @@ import {
   type CityDistrict,
   type DayNightPhase,
 } from '@gitcity/shared-types';
+import { detectIntegratedGpu, initialQualityPreset } from '../utils/qualityPreset.js';
 
 export type DockSection =
   | 'explore'
@@ -185,7 +181,12 @@ const isMobileViewport =
   typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)').matches : false;
 const hwConcurrency =
   typeof navigator !== 'undefined' ? navigator.hardwareConcurrency ?? 4 : 4;
-const initialPreset = recommendQualityPreset(isMobileViewport, hwConcurrency);
+const initialPreset = initialQualityPreset(
+  isMobileViewport,
+  hwConcurrency,
+  // Only the many-core case depends on it, so others skip the check.
+  !isMobileViewport && hwConcurrency > 6 && detectIntegratedGpu(),
+);
 const initialReducedMotion =
   typeof window !== 'undefined'
     ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
