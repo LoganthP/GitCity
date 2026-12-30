@@ -1,470 +1,297 @@
 <div align="center">
 
-<img src="./assets/banner.svg" alt="GitCity — Every Commit Builds Your World" width="100%"/>
+<a href="https://gitcity-nu.vercel.app"><img src="./assets/banner.svg" alt="GitCity. Every Commit Builds Your World." width="100%"/></a>
 
 <br/>
 
-### 🏙️ GitHub Contribution Universe
+**GitCity turns any GitHub profile into a 3D city you can walk through.**<br/>
+Every repository is a building, every language is a district, and your year of contributions is a park by the water.
 
-**Turn any GitHub profile into an explorable, procedurally generated 3D city.**
-Repositories become buildings. Languages become districts. Stars, forks, PRs and streaks become landmarks.
+[**Open the app**](https://gitcity-nu.vercel.app) &nbsp;|&nbsp; [**Try the demo city**](https://gitcity-nu.vercel.app/demo) &nbsp;|&nbsp; [**Visit my city**](https://gitcity-nu.vercel.app/city/LoganthP) &nbsp;|&nbsp; [**Put it on your profile**](#add-gitcity-to-your-github-profile)
+
+[![CI](https://img.shields.io/github/actions/workflow/status/LoganthP/GitCity/ci.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=CI&labelColor=14231e)](https://github.com/LoganthP/GitCity/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-00684a?style=flat-square&labelColor=14231e)](LICENSE)
+[![Node 20 or newer](https://img.shields.io/badge/node-%E2%89%A5%2020-00684a?style=flat-square&logo=nodedotjs&logoColor=white&labelColor=14231e)](https://nodejs.org)
+![React 19](https://img.shields.io/badge/React-19-2450b2?style=flat-square&logo=react&logoColor=white&labelColor=14231e)
+![Three.js](https://img.shields.io/badge/Three.js-r187-2450b2?style=flat-square&logo=threedotjs&logoColor=white&labelColor=14231e)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-2450b2?style=flat-square&logo=typescript&logoColor=white&labelColor=14231e)
 
 <br/>
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-10b981?style=for-the-badge)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.2.0-22d3ee?style=for-the-badge)](CHANGELOG.md)
-[![Node](https://img.shields.io/badge/node-%E2%89%A5%2020-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org)
-[![pnpm](https://img.shields.io/badge/pnpm-workspace-F69220?style=for-the-badge&logo=pnpm&logoColor=white)](https://pnpm.io)
-[![CI](https://img.shields.io/github/actions/workflow/status/LoganthP/GitCity/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/LoganthP/GitCity/actions/workflows/ci.yml)
-
-![React](https://img.shields.io/badge/React_19-20232A?style=flat-square&logo=react&logoColor=61DAFB)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
-![Three.js](https://img.shields.io/badge/Three.js-000000?style=flat-square&logo=threedotjs&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS_v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
-![Hono](https://img.shields.io/badge/Hono-E36002?style=flat-square&logo=hono&logoColor=white)
-![GraphQL](https://img.shields.io/badge/GitHub_GraphQL-E10098?style=flat-square&logo=graphql&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/Neon_Postgres-4169E1?style=flat-square&logo=postgresql&logoColor=white)
-![Vitest](https://img.shields.io/badge/Vitest-6E9F18?style=flat-square&logo=vitest&logoColor=white)
-![Playwright](https://img.shields.io/badge/Playwright-2EAD33?style=flat-square&logo=playwright&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
-![Vercel](https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
-
-[**Quick Start**](#-quick-start) ·
-[**Features**](#-features) ·
-[**Architecture**](#-architecture) ·
-[**Profile Embed**](#-add-gitcity-to-your-github-profile) ·
-[**API**](#-api-reference) ·
-[**Docs**](#-documentation)
+<a href="https://gitcity-nu.vercel.app"><img src="./assets/hero.webp" alt="The GitCity landing page. Signs for languages, stars and pull requests float over a moving 3D city, then fly into it as the page scrolls to the words Push code. Watch it rise." width="100%"/></a>
 
 </div>
 
+## Contents
+
+- [How to read the city](#how-to-read-the-city)
+- [What you can do](#what-you-can-do)
+- [Ten themes](#ten-themes)
+- [Quick start](#quick-start)
+- [Add GitCity to your GitHub profile](#add-gitcity-to-your-github-profile)
+- [Deploy your own](#deploy-your-own)
+- [How it works](#how-it-works)
+- [API](#api) and [command line](#command-line)
+- [Development](#development)
+- [Troubleshooting](#troubleshooting)
+
 <img src="./assets/divider.svg" alt="" width="100%"/>
 
-## 📖 Overview
+## How to read the city
 
-**GitCity** reads real GitHub data (repositories, languages, stars, forks, pull requests and your contribution calendar) and converts it into a **deterministic 3D city** you can fly through in the browser. The same data also powers **animated SVG / GIF / PNG exports** that you can drop straight into your profile README, so your GitHub page shows a live skyline that links back to your interactive city.
+<img src="./assets/city-key.svg" alt="A tower with its parts labelled. Height is commits, the rooftop star is stars, side blocks are forks, the crane is pull requests, the amber pylon is open issues, the colour is the main language, and the green park is your year of contributions." width="100%"/>
 
-<h3 align="center">🏙️ My GitCity Contribution Park</h3>
+| On GitHub | In the city |
+| --- | --- |
+| A public repository | One building. On very large profiles, smaller repositories share one |
+| Its main language | The district it stands in, and its colour |
+| Commits on the default branch | Height. Each extra floor takes more commits than the last |
+| Stars | A rooftop star, in three sizes from 10, 100 and 1,000 stars |
+| Forks | Smaller blocks around the base, up to six |
+| Pull requests | A tower crane beside the building |
+| Open issues | An amber service pylon |
+| Longest and current streak | Energy towers near the centre |
+| Contribution calendar | The park, one plot per day |
+| Archived repository | Faded, weathered walls |
 
-<p align="center">
-  <a href="https://gitcity-55ya41g6n-loganthps-projects.vercel.app/city/LoganthP">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="./assets/gitcity-contribution-dark.svg" />
-      <source media="(prefers-color-scheme: light)" srcset="./assets/gitcity-contribution-light.svg" />
-      <img src="./assets/gitcity-contribution.svg" alt="Explore LoganthP’s animated GitHub contribution park" width="900" />
-    </picture>
-  </a>
-</p>
-
-| 🏢 Repository → Building | 🌆 Language → District | ⭐ Stars → Rooftop monument | 🔥 Streak → Energy tower |
-| :---: | :---: | :---: | :---: |
-| Height and footprint come from real activity | 11 technology districts | Forks add annexe pavilions | PRs appear as cranes, issues as pylons |
+Streets, traffic, trees and the blocks around your repositories are scenery. They have neutral colours, cannot be clicked, and never stand for GitHub data.
 
 > [!NOTE]
-> Same username, same theme, same year → **the same city every time**. The generator is seeded, so cities are reproducible and comparable.
+> The same data always builds the same city. New repositories are added at the outer edge of their district, so the buildings you already know stay where they are.
 
-## ✨ Features
+## What you can do
 
-| | Feature | Details |
-| :---: | --- | --- |
-| 🌐 | **Real GitHub data** | GraphQL with cursor pagination, rate-limit backoff, ETag caching and request de-duplication. Falls back to public REST when no token is set. |
-| 🏗️ | **Procedural city engine** | Framework-independent engine producing collision-free buildings, districts, monuments, cranes, pylons and a Contribution Calendar Park. |
-| 🏙️ | **Cinematic city** | A generated building per repository inside a living city: traffic, trains, boats, weather, day/night lighting, street-level and flyover cameras. |
-| 🎮 | **3D + 2D explorer** | React Three Fiber with `InstancedMesh` batching, idle rendering and perspective / orthographic / isometric / top-down / cinematic / first-person cameras. Auto 2D fallback if WebGL is unavailable. |
-| 🎨 | **10 themes + Theme SDK** | `emerald` `sakura` `neon` `voxel` `cosmic` `medieval` `tropical` `winter` `minimalist` `blueprint`, plus Zod-validated custom themes. |
-| 🕰️ | **Time travel & compare** | Reconstructed growth timeline, plus side-by-side comparison of two users. |
-| 🏆 | **Achievements** | A GitCity achievement engine evaluated per profile and year. |
-| 🖼️ | **Exports** | Animated 3D skyline SVG, Contribution Park SVG / GIF / PNG, JSON and more. |
-| 🤖 | **GitHub Action + CLI** | Refresh README assets every 6 hours, or generate them from your terminal. |
-| 🔐 | **Privacy-first** | Token stays server-side, public read-only scope is enough, optional database. See [PRIVACY](docs/PRIVACY.md). |
-| ♿ | **Accessible** | Axe checks in E2E tests, reduced-motion support and keyboard-friendly UI. |
+### Explore the whole city
 
-## 🏛️ Architecture
+<img src="./assets/screenshots/explorer.webp" alt="The city explorer showing LoganthP's 53 repositories as a city, with a profile card, a control dock, a district map and a bar of modules along the bottom" width="100%"/>
 
-### System overview
+Type a username and the city opens with everything in reach: search, year and theme along the top, eight modules along the bottom, and the camera and display controls on the right. Hover over a building for its name, click it for its details, or click a district on the map to fly there.
 
-```mermaid
-flowchart LR
-  U(["👤 GitHub username"]) --> W["🖥️ React + Three.js Explorer<br/>apps/web"]
-  W -->|"/api/*"| A["⚡ Hono API<br/>packages/api-server"]
-  A --> G["🔌 GitHub Client<br/>GraphQL + REST fallback"]
-  G --> GH[("🐙 GitHub API")]
-  G --> N["🧹 Data Normalizer"]
-  N --> E["🏙️ Procedural City Engine"]
-  E --> R3["🧊 3D Renderer<br/>camera, lighting, textures"]
-  E --> RS["🖼️ SVG / GIF / PNG Renderer"]
-  E --> AC["🏆 Achievement Engine"]
-  A -. optional .-> DB[("🐘 Neon PostgreSQL<br/>published cities")]
-  RS --> README(["📄 Your profile README"])
+### Find any repository
 
-  classDef main fill:#0f172a,stroke:#22d3ee,color:#e2e8f0,stroke-width:1.5px;
-  classDef ext fill:#1e1b4b,stroke:#a78bfa,color:#e2e8f0;
-  class W,A,G,N,E,R3,RS,AC main;
-  class GH,DB,README,U ext;
-```
+<img src="./assets/screenshots/districts-and-inspector.webp" alt="The TypeScript Quarter list beside the city, with the GitCity repository selected and its stars, commits, pull requests and dates shown on the right" width="100%"/>
 
-### Request lifecycle
+**Districts** lists every repository by language, with search and sorting. Choosing one flies the camera to its building and opens the inspector, which shows the GitHub facts and how each one shaped the building.
 
-```mermaid
-sequenceDiagram
-  autonumber
-  actor User
-  participant Web as React Explorer
-  participant API as Hono API
-  participant Cache as Server Cache (TTL)
-  participant GH as GitHub API
-  participant Eng as City Engine
+### See it at night
 
-  User->>Web: Open /city/<username>
-  Web->>API: GET /api/v1/city/<username>?theme=emerald
-  API->>Cache: lookup(username, year)
-  alt cache hit
-    Cache-->>API: normalized data
-  else cache miss
-    API->>GH: GraphQL (profile, repos, calendar)
-    GH-->>API: raw data
-    API->>Cache: store (CACHE_TTL_SECONDS)
-  end
-  API->>Eng: generate(data, theme)
-  Eng-->>API: deterministic CityModel
-  API-->>Web: JSON + ETag
-  Web-->>User: Interactive 3D city
-  Note over Web,API: Open pages re-poll every 10 min
-```
+<img src="./assets/screenshots/night.webp" alt="The same city at night in the dark interface, with lit windows and street lights" width="100%"/>
 
-### Monorepo package layout
+Pick a time of day from sunrise to night, or let the day cycle by itself. The interface has its own light and dark modes.
 
-```mermaid
-flowchart TB
-  subgraph APPS["apps"]
-    WEB["@gitcity/web"]
-  end
-  subgraph CORE["core packages"]
-    TYPES["shared-types"]
-    THEME["theme-sdk"]
-    GHC["github-client"]
-    NORM["data-normalizer"]
-    ENG["city-engine"]
-    ACH["achievements"]
-  end
-  subgraph RENDER["renderers"]
-    R3D["renderer-3d"]
-    RSVG["renderer-svg"]
-  end
-  subgraph DELIVERY["delivery"]
-    APIS["api-server"]
-    CLI["cli"]
-  end
+### Measure it
 
-  TYPES --> THEME & GHC & ACH
-  GHC --> NORM
-  THEME --> ENG
-  ACH --> ENG
-  THEME --> R3D & RSVG
-  NORM --> APIS & CLI & WEB
-  ENG --> APIS & CLI & WEB
-  RSVG --> APIS & CLI & WEB
-  R3D --> WEB
+<img src="./assets/screenshots/analytics.webp" alt="The analytics panel with contributions, commits, streaks and repositories by language" width="100%"/>
 
-  classDef a fill:#052e2b,stroke:#34d399,color:#d1fae5;
-  classDef b fill:#0c1f3a,stroke:#22d3ee,color:#cffafe;
-  classDef c fill:#2a1245,stroke:#a78bfa,color:#ede9fe;
-  classDef d fill:#3a1226,stroke:#f472b6,color:#fce7f3;
-  class WEB a;
-  class TYPES,THEME,GHC,NORM,ENG,ACH b;
-  class R3D,RSVG c;
-  class APIS,CLI d;
-```
+**Analytics** covers contributions, streaks, languages, and a district comparison by repositories, stars, forks or commits. Anything GitHub did not provide is marked *Not available*. GitCity never fills a gap with a made-up number.
 
-## 🧰 Tech Stack
+<details>
+<summary><b>All eight modules</b></summary>
 
-| Layer | Technology | Purpose |
-| --- | --- | --- |
-| **Frontend** | React 19, Vite, TypeScript (strict) | App shell and build tooling |
-| | Tailwind CSS v4, Framer Motion, Lucide | Styling, motion and icons |
-| | Zustand, TanStack Query, React Router | State, data fetching and routing |
-| | Recharts, Zod | Analytics charts and schema validation |
-| **3D / 2D graphics** | Three.js, React Three Fiber, Drei, postprocessing | WebGL2 scene, `InstancedMesh` batching |
-| | `@gitcity/renderer-svg`, `gifenc` | Animated SVG, GIF and PNG export |
-| **Backend** | Node.js ≥ 20, Hono, TypeScript | API gateway and SVG endpoints |
-| | Octokit, GitHub GraphQL + REST | Data source with REST fallback |
-| | Neon PostgreSQL + Drizzle ORM *(optional)* | Published city snapshots |
-| **Quality** | Vitest, Playwright, Axe, ESLint 10 | Unit, integration, E2E and a11y tests |
-| **DevOps** | pnpm workspaces, Docker, Vercel, GitHub Actions | Monorepo, self-hosting, deploy and CI |
+<br/>
 
-## 📂 Project Structure
+| Module | What it does |
+| --- | --- |
+| **Explore** | The open city, with nothing covering it |
+| **Districts** | Every repository by language, with search and sorting |
+| **Analytics** | Totals, streaks, languages and district comparison |
+| **Timeline** | Replays the city's growth by year, rebuilt from repository creation dates and the contribution calendar |
+| **Milestones** | Twelve GitCity goals with your progress. These are GitCity's own, not GitHub badges |
+| **Compare** | Two GitHub users side by side |
+| **Customize** | Theme, time of day, weather, building style, spacing and visibility, with undo |
+| **Export** | README animations, images, video, data and a 3D model |
 
-```text
-GitCity/
-├── apps/
-│   └── web/                  # React + Vite frontend (explorer, landing, export studio)
-├── packages/
-│   ├── shared-types/         # Shared TypeScript types and Zod schemas
-│   ├── theme-sdk/            # Theme manifests, validation and 10 built-in themes
-│   ├── github-client/        # GraphQL + REST client with caching and backoff
-│   ├── data-normalizer/      # Raw GitHub data → normalized models
-│   ├── city-engine/          # Deterministic procedural city generator
-│   ├── achievements/         # Achievement definitions and evaluation
-│   ├── renderer-3d/          # Urban layout, architecture, shaders, camera and lighting
-│   ├── renderer-svg/         # Skyline / Contribution Park SVG, GIF and PNG
-│   ├── api-server/           # Hono API (Node server + Vercel entry)
-│   └── cli/                  # `gitcity` command-line tool
-├── themes/                   # Custom theme examples and template
-├── api/                      # Vercel function entry
-├── docs/                     # Architecture, API, deployment guides
-├── tests/                    # unit / integration / e2e / fixtures
-├── scripts/                  # Repo checks and GitHub Action generator
-├── action.yml                # Reusable composite GitHub Action
-├── Dockerfile
-└── docker-compose.yml
-```
+</details>
 
-## 🚀 Quick Start
+<details>
+<summary><b>Camera and display controls</b></summary>
 
-### Prerequisites
+<br/>
 
-| Requirement | Version | Notes |
-| --- | --- | --- |
-| **Node.js** | `>= 20` | CI runs on Node 22 |
-| **pnpm** | `>= 9` | Enable with `corepack enable` |
-| **Git** | any recent | To clone the repo |
-| **GitHub token** | optional | Public read-only scope is enough. Needed for contribution calendars, per-repo commits, PRs and reviews |
+| Group | Controls |
+| --- | --- |
+| **Navigation** | Zoom in, zoom out, fit the entire city, reset the camera |
+| **Camera** | Isometric, perspective, top-down, cinematic flyover, first person (walk with <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>, drag to look), flat projection |
+| **Display** | Animations, day and night, city labels, city map, fullscreen, hide the interface, switch between 2D and 3D |
+| **Quality** | Battery saver, Low, Balanced, High, Ultra |
 
-### 1. Clone and install
+Every control has a tooltip. The arrows at the top of the dock show the labels.
+
+</details>
+
+<details>
+<summary><b>Quality levels</b></summary>
+
+<br/>
+
+GitCity picks a starting level for your device and suggests a lighter one if the city is not running smoothly. You can change it at any time.
+
+| | Battery saver | Low | Balanced | High | Ultra |
+| --- | :---: | :---: | :---: | :---: | :---: |
+| Shadows | – | – | ✓ | ✓ | ✓ |
+| Glow and colour grading | – | – | ✓ | ✓ | ✓ |
+| Ambient shading | – | – | – | ✓ | ✓ |
+| Water reflections | – | – | – | ✓ | ✓ |
+| Vehicles | 0 | 26 | 60 | 100 | 150 |
+| People | 0 | 0 | 70 | 150 | 260 |
+
+</details>
+
+### Take it anywhere
+
+<p align="center"><img src="./assets/screenshots/phone.webp" alt="GitCity on a phone: the city, the district list and the analytics panel" width="82%"/></p>
+
+GitCity works on phones, supports reduced motion and high contrast, and can be used with a keyboard. If a device cannot run WebGL, the 2D city takes over.
+
+<img src="./assets/divider.svg" alt="" width="100%"/>
+
+## Ten themes
+
+Same streets, different city.
+
+<table>
+  <tr>
+    <td width="50%"><img src="./assets/themes/emerald.webp" alt="Emerald Metropolis" width="100%"/><br/><b>Emerald Metropolis</b> <code>emerald</code></td>
+    <td width="50%"><img src="./assets/themes/sakura.webp" alt="Sakura Village" width="100%"/><br/><b>Sakura Village</b> <code>sakura</code></td>
+  </tr>
+  <tr>
+    <td><img src="./assets/themes/neon.webp" alt="Neon District" width="100%"/><br/><b>Neon District</b> <code>neon</code></td>
+    <td><img src="./assets/themes/voxel.webp" alt="Voxel World" width="100%"/><br/><b>Voxel World</b> <code>voxel</code></td>
+  </tr>
+  <tr>
+    <td><img src="./assets/themes/cosmic.webp" alt="Cosmic Colony" width="100%"/><br/><b>Cosmic Colony</b> <code>cosmic</code></td>
+    <td><img src="./assets/themes/medieval.webp" alt="Medieval Kingdom" width="100%"/><br/><b>Medieval Kingdom</b> <code>medieval</code></td>
+  </tr>
+  <tr>
+    <td><img src="./assets/themes/tropical.webp" alt="Tropical Paradise" width="100%"/><br/><b>Tropical Paradise</b> <code>tropical</code></td>
+    <td><img src="./assets/themes/winter.webp" alt="Winter Wonderland" width="100%"/><br/><b>Winter Wonderland</b> <code>winter</code></td>
+  </tr>
+  <tr>
+    <td><img src="./assets/themes/minimalist.webp" alt="Minimalist Studio" width="100%"/><br/><b>Minimalist Studio</b> <code>minimalist</code></td>
+    <td><img src="./assets/themes/blueprint.webp" alt="Monochrome Blueprint" width="100%"/><br/><b>Monochrome Blueprint</b> <code>blueprint</code></td>
+  </tr>
+</table>
+
+To make your own, copy `themes/_template`, change the colours and check it with the command line tool. The [theme guide](docs/THEMES.md) explains how.
+
+<img src="./assets/divider.svg" alt="" width="100%"/>
+
+## Quick start
+
+You need [Node.js](https://nodejs.org) 20 or newer, [pnpm](https://pnpm.io) 9 or newer, and Git.
+
+**1. Get the code**
 
 ```bash
 git clone https://github.com/LoganthP/GitCity.git
 cd GitCity
-
-corepack enable          # makes the pinned pnpm version available
+corepack enable
 pnpm install
 ```
 
-### 2. Configure environment
-
-**macOS / Linux**
+**2. Add a GitHub token (recommended)**
 
 ```bash
 cp .env.example .env
 ```
 
-**Windows PowerShell**
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Open `.env` and set your token (recommended):
+On Windows PowerShell, use `Copy-Item .env.example .env`. Then open `.env` and set:
 
 ```env
-GITHUB_TOKEN=ghp_your_token_here
+GITHUB_TOKEN=your_token_here
 ```
 
-> [!TIP]
-> No token? GitCity still runs. It uses public REST data and clearly marks contribution calendars, per-repo commit counts, PRs and reviews as *unavailable* instead of inventing values. `/api/health` reports `503 degraded` in that mode.
+A token with read-only access to public data is enough. Without one, GitCity still builds your city from GitHub's public REST API, but contribution calendars, commits per repository, pull requests and reviews show as not available.
 
 > [!WARNING]
-> Never prefix secrets with `VITE_`. Anything starting with `VITE_` is baked into the public frontend bundle.
+> Keep `.env` out of Git, and never start a secret's name with `VITE_`. Vite builds those values into the public website.
 
-### 3. Start the project
+**3. Start it**
 
 ```bash
 pnpm dev
 ```
 
-This starts both servers in parallel:
+Open **http://localhost:5173**. The API runs beside it on port 8080, or on the `PORT` you set in `.env`. Your city lives at `/city/<username>`, and `/demo` needs no GitHub data at all.
 
-| Service | URL | Role |
+<details>
+<summary><b>Environment variables</b></summary>
+
+<br/>
+
+| Variable | Default | Purpose |
 | --- | --- | --- |
-| 🖥️ **Web app** (Vite) | http://localhost:5173 | Open this one in your browser |
-| ⚡ **API server** (Hono) | http://localhost:8080 | Vite proxies `/api/*` here |
-
-Then open **http://localhost:5173**, enter a GitHub username (for example `LoganthP`) and explore the city. Your city page lives at `/city/<username>`.
-
-Quick API sanity check:
-
-```bash
-curl http://localhost:8080/api/health
-curl http://localhost:8080/api/v1/demo
-```
-
-### 4. Build for production
-
-```bash
-pnpm build
-pnpm --filter @gitcity/api-server start     # serves the compiled API on PORT (default 8080)
-```
-
-## 🧪 Commands Cheat Sheet
-
-| Command | What it does |
-| --- | --- |
-| `pnpm dev` | Runs the API (`tsx watch`) and the Vite web app together |
-| `pnpm build` | Builds every package and the web app |
-| `pnpm lint` | ESLint across the repo |
-| `pnpm typecheck` | TypeScript checks for all workspaces |
-| `pnpm test` | Full Vitest run |
-| `pnpm test:unit` | Unit tests only |
-| `pnpm test:integration` | Integration tests only |
-| `pnpm test:e2e` | Playwright E2E and accessibility tests |
-| `node scripts/capture-scene-assets.mjs` | After changing the 3D scene: refresh the shader list that keeps the first load fast (`previews` redraws the landing page stills) |
-| `pnpm format:check` | Repo security and policy checks |
-
-Run everything CI runs:
-
-```bash
-pnpm install --frozen-lockfile && pnpm format:check && pnpm lint && pnpm build && pnpm typecheck && pnpm test
-```
-
-> First time running E2E? Install browsers once with `pnpm exec playwright install`.
-
-## ⚙️ Environment Variables
-
-| Variable | Default | Description |
-| --- | --- | --- |
-| `GITHUB_TOKEN` | *(empty)* | GitHub PAT for GraphQL data. **Server-side only** |
-| `GITHUB_API_URL` | `https://api.github.com` | Override for GitHub Enterprise |
-| `GITHUB_GRAPHQL_URL` | `https://api.github.com/graphql` | Override for GitHub Enterprise |
-| `CACHE_TTL_SECONDS` | `1800` | Server cache lifetime per profile |
-| `MAX_REPOSITORIES` | `1000` | Repo cap. Larger accounts are clustered into districts |
-| `DEFAULT_THEME` | `emerald` | Theme used when none is requested |
-| `PORT` | `8080` | API server port |
+| `GITHUB_TOKEN` | *(empty)* | GitHub token for full data. Stays on the server |
+| `GITHUB_API_URL` | `https://api.github.com` | Change for GitHub Enterprise |
+| `GITHUB_GRAPHQL_URL` | `https://api.github.com/graphql` | Change for GitHub Enterprise |
+| `CACHE_TTL_SECONDS` | `1800` | How long the server keeps a profile |
+| `MAX_REPOSITORIES` | `1000` | Most repositories read for one profile |
+| `DEFAULT_THEME` | `emerald` | Theme used when none is asked for |
+| `PORT` | `8080` | API port. The web app follows it |
 | `NODE_ENV` | `development` | Runtime mode |
-| `PUBLIC_APP_URL` | *(empty)* | Public HTTPS URL, used when generating README links |
-| `ALLOWED_ORIGINS` | localhost origins | Comma-separated CORS allow-list |
-| `RATE_LIMIT_RPM` | `60` | Requests per minute limit |
-| `GITHUB_APP_CLIENT_ID` / `_CLIENT_SECRET` / `_SLUG` | *(empty)* | Optional: enables one-click "Add to GitHub Profile" |
-| `GITHUB_OAUTH_SESSION_SECRET` | *(empty)* | Optional: signs the encrypted OAuth session cookie |
-| `DATABASE_URL` | *(empty)* | Optional Neon PostgreSQL URL for published cities |
-| `VITE_GITCITY_REPO` | `LoganthP/gitcity` | Public: repo linked in the header and generated workflows |
+| `PUBLIC_APP_URL` | *(empty)* | Your public HTTPS address, used in README links |
+| `ALLOWED_ORIGINS` | localhost addresses | Websites allowed to call the API, separated by commas |
+| `RATE_LIMIT_RPM` | `60` | Requests allowed per minute |
+| `GITHUB_APP_CLIENT_ID`<br/>`GITHUB_APP_CLIENT_SECRET`<br/>`GITHUB_APP_SLUG` | *(empty)* | Turns on one-click publishing |
+| `GITHUB_OAUTH_SESSION_SECRET` | *(empty)* | Encrypts the publishing session cookie |
+| `DATABASE_URL` | *(empty)* | Neon PostgreSQL, for published cities |
+| `VITE_GITCITY_REPO` | `LoganthP/gitcity` | Public. Repository linked in the header and generated workflows |
 
-## 🖼️ Add GitCity to Your GitHub Profile
+</details>
 
-GitCity can render an **animated 3D contribution skyline** for your profile README and make it **clickable**, so visitors land on your interactive city.
+<img src="./assets/divider.svg" alt="" width="100%"/>
 
-### Option A: Live SVG (zero setup, always fresh)
+<a id="github-profile-readme-embedding"></a>
 
-Once GitCity is deployed (see [Deploy](#-deploy-to-vercel)), embed the endpoint directly:
+## Add GitCity to your GitHub profile
 
-```markdown
-[![My GitCity](https://YOUR-DEPLOYED-GITCITY.vercel.app/api/svg/skyline?username=YOUR_USERNAME&theme=auto&animation=wave)](https://YOUR-DEPLOYED-GITCITY.vercel.app/city/YOUR_USERNAME)
-```
+This is my contribution park, redrawn from GitHub by a workflow every six hours. Click it to walk into the city.
 
-| Query param | Values | Default |
-| --- | --- | --- |
-| `username` | any GitHub user | required |
-| `theme` | `auto`, `github`, `github-dark`, or any theme id | `auto` |
-| `animation` | `wave`, `rise`, `none` | `wave` |
-| `width` | pixels | `900` |
-
-### Option B: Scheduled GitHub Action (commits the asset to your repo)
-
-In your profile repository (`YOUR_USERNAME/YOUR_USERNAME`), create `.github/workflows/gitcity.yml`:
-
-```yaml
-name: Update GitCity README
-on:
-  schedule:
-    - cron: '17 */6 * * *'      # every 6 hours
-  workflow_dispatch:
-
-permissions:
-  contents: write
-
-jobs:
-  update:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: LoganthP/GitCity@main
-        with:
-          username: ${{ github.repository_owner }}
-          skyline_output_path: assets/gitcity-skyline.svg
-          skyline_theme: auto
-          skyline_animation: wave
-          public_url: https://YOUR-DEPLOYED-GITCITY.vercel.app
-          github_token: ${{ secrets.GITCITY_TOKEN || github.token }}
-
-      - name: Commit changed assets
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/
-          git diff --staged --quiet || (git commit -m "chore: refresh GitCity skyline" && git push)
-```
-
-Then reference the file in your profile README:
-
-```markdown
-<!-- GITCITY:START -->
-[![Explore my GitCity](./assets/gitcity-skyline.svg)](https://YOUR-DEPLOYED-GITCITY.vercel.app/city/YOUR_USERNAME)
-<!-- GITCITY:END -->
-```
-
-> [!TIP]
-> If GitHub denies calendar access to the default token, add an Actions secret named `GITCITY_TOKEN` (a PAT that can read your contribution calendar).
-
-### Option C: One-click publishing
-
-Open **Export → Animated Contribution Park** in the app, pick a theme and layout, then click **Connect GitHub to Publish**. GitCity previews the exact diff and commits the assets plus a marked README block to your `<username>/<username>` repo (or opens a PR if branch rules block direct pushes). This needs the optional GitHub App variables from the table above.
-
-```mermaid
-flowchart LR
-  A["Export panel"] --> B["Connect GitHub App"]
-  B --> C["Preview repo changes"]
-  C --> D{"Direct push allowed?"}
-  D -- yes --> E["Single commit"]
-  D -- no --> F["Open Pull Request"]
-  E --> G["README shows clickable skyline"]
-  F --> G
-```
-
-## ✅ Full Walkthrough: Animated Contribution Park on Your Profile
-
-This is the complete, tested path for showing a clickable, auto-refreshing animation on your profile README (`<username>/<username>`). Replace `LoganthP` with your own username.
-
-```mermaid
-flowchart LR
-  A["1. Export SVG bundle"] --> B["2. Add to assets/"]
-  B --> C["3. Embed in README"]
-  C --> D["4. Add refresh workflow"]
-  D --> E["5. Run and verify"]
-```
-
-### 1. Add the exported SVGs to your profile repository
-
-In GitCity open **Export → Animated Contribution Park → Download SVG bundle (System, Light, Dark)**. Unzip `gitcity-<username>-svg-bundle.zip`, confirm each SVG contains animation, and copy all three into `assets/` in your profile repository.
-
-| File | Purpose |
-| --- | --- |
-| `gitcity-contribution.svg` | Automatic appearance and fallback image |
-| `gitcity-contribution-light.svg` | Light appearance |
-| `gitcity-contribution-dark.svg` | Dark appearance |
-
-### 2. Embed the animation in your README
-
-Add a section (for example under **Live Activity**) that uses a `<picture>` element to pick the light or dark SVG, with the automatic file as the fallback. Wrapping it in a link lets visitors click the animation to open your interactive city.
-
-```html
-<!-- GITCITY:START -->
-<h3 align="center">My GitCity Contribution Park</h3>
 <p align="center">
-  <a href="https://YOUR-DEPLOYED-GITCITY.vercel.app/city/LoganthP">
+  <a href="https://gitcity-nu.vercel.app/city/LoganthP">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="./assets/gitcity-contribution-dark.svg">
-      <source media="(prefers-color-scheme: light)" srcset="./assets/gitcity-contribution-light.svg">
-      <img alt="Explore LoganthP's GitCity" src="./assets/gitcity-contribution.svg" width="100%">
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/gitcity-contribution-dark.svg"/>
+      <source media="(prefers-color-scheme: light)" srcset="./assets/gitcity-contribution-light.svg"/>
+      <img src="./assets/gitcity-contribution.svg" alt="LoganthP's animated GitHub contribution park. Click to explore the city." width="900"/>
     </picture>
   </a>
 </p>
-<!-- GITCITY:END -->
+
+There are three ways to get yours:
+
+| | Setup | Updates | Good for |
+| --- | --- | --- | --- |
+| [**Live image**](#1-live-image) | Paste one line | On each view, allowing for caching | Trying it out |
+| [**Scheduled workflow**](#2-scheduled-workflow) | Add one file | Every six hours | An image that lives in your own repository |
+| [**One-click publish**](#3-one-click-publish) | Connect GitHub in the app | When you publish | Your own deployment with a GitHub App |
+
+The design studio for all three is in the app, under **Export**:
+
+<img src="./assets/screenshots/export-studio.webp" alt="The export studio with a live preview and settings for layout, theme, animation, background and size" width="100%"/>
+
+### 1. Live image
+
+Paste this into the README of your profile repository, `YOUR_USERNAME/YOUR_USERNAME`, and change the username in both places:
+
+```markdown
+[![My GitCity](https://gitcity-nu.vercel.app/api/svg/skyline?username=YOUR_USERNAME&theme=auto)](https://gitcity-nu.vercel.app/city/YOUR_USERNAME)
 ```
 
-### 3. Add or update the refresh workflow
+| Setting | Values | Default |
+| --- | --- | --- |
+| `username` | Any GitHub username | Required |
+| `theme` | `auto`, `github`, `github-dark` or a [theme id](#ten-themes) | `auto` |
+| `animation` | `wave`, `rise`, `none` | `wave` |
+| `width` | Pixels | `900` |
 
-If your profile repo already has `.github/workflows/gitcity.yml` from another renderer, replace it with the one below. It keeps the six-hour schedule and the manual **Run workflow** button, checks out GitCity, builds the renderer, fetches your current contribution calendar, regenerates all three SVGs, and commits them **only when their contents change**. If rendering fails, the previous SVGs stay in place.
+### 2. Scheduled workflow
+
+The images are saved in your own repository, so they keep showing even if the GitCity website is down.
+
+**Add the workflow.** In your profile repository, create `.github/workflows/gitcity.yml`:
+
+<details>
+<summary><b>Show the workflow file</b></summary>
 
 ```yaml
 name: Update GitCity README
@@ -472,7 +299,7 @@ name: Update GitCity README
 on:
   schedule:
     - cron: '17 */6 * * *'     # every 6 hours
-  workflow_dispatch:           # manual "Run workflow" button
+  workflow_dispatch:           # adds a "Run workflow" button
 
 permissions:
   contents: write
@@ -485,37 +312,36 @@ jobs:
   update:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout profile repository
+      - name: Check out this profile repository
         uses: actions/checkout@v4
 
-      - name: Checkout GitCity renderer
+      - name: Check out GitCity
         uses: actions/checkout@v4
         with:
           repository: LoganthP/GitCity
-          ref: main                 # tip: pin to a commit SHA for reproducible runs
+          ref: main
           path: .gitcity
 
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
 
-      - name: Setup pnpm (explicit version)
-        uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v4
         with:
-          version: '12.23.0'        # match "packageManager" in GitCity's package.json
+          version: '12.23.0'   # same as "packageManager" in GitCity's package.json
 
-      - name: Build renderer
+      - name: Build the renderer
         working-directory: .gitcity
         run: |
           pnpm install --frozen-lockfile
           pnpm --filter @gitcity/cli... build
 
-      - name: Generate animated SVGs
+      - name: Draw the images
         env:
           GITHUB_TOKEN: ${{ secrets.GITCITY_TOKEN || github.token }}
           GITCITY_USERNAME: ${{ github.repository_owner }}
           GITCITY_FORMAT: animated-svg
-          GITCITY_APPEARANCE_BUNDLE: 'true'      # System, Light and Dark variants
+          GITCITY_APPEARANCE_BUNDLE: 'true'   # automatic, light and dark versions
           GITCITY_OUTPUT: assets/gitcity-contribution.svg
           GITCITY_THEME: emerald
           GITCITY_ANIMATION: wave
@@ -523,7 +349,7 @@ jobs:
           GITCITY_ACTION_PATH: ${{ github.workspace }}/.gitcity
         run: node .gitcity/scripts/action-generate.mjs
 
-      - name: Commit changed SVGs
+      - name: Save the images if they changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -533,160 +359,286 @@ jobs:
           git push
 ```
 
+</details>
+
+**Run it once.** Open **Actions**, choose **Update GitCity README**, then **Run workflow**. When it finishes, your repository has three new images in `assets/`.
+
+**Show them.** Add this to your profile README, with your username in the link:
+
+```html
+<p align="center">
+  <a href="https://gitcity-nu.vercel.app/city/YOUR_USERNAME">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/gitcity-contribution-dark.svg">
+      <source media="(prefers-color-scheme: light)" srcset="./assets/gitcity-contribution-light.svg">
+      <img src="./assets/gitcity-contribution.svg" alt="Explore my GitCity" width="100%">
+    </picture>
+  </a>
+</p>
+```
+
+> [!TIP]
+> If the run cannot read your contribution calendar, create a GitHub token that can, and save it as an Actions secret named `GITCITY_TOKEN`.
+
+This repository is also a composite action, for use as `LoganthP/GitCity@main`. Its inputs are listed in [action.yml](action.yml). If it stops on a pnpm version error, use the workflow above, which sets the version itself.
+
+### 3. One-click publish
+
+In the app, open **Export**, design the image, and connect GitHub. GitCity shows the exact changes before anything is written, then saves the images and a marked README block to your profile repository in one commit. If your branch rules block direct pushes, it opens a pull request.
+
+This needs the GitHub App variables from the [environment table](#quick-start), so it is available on deployments that have set them.
+
+### Other exports
+
+**Export** also saves the city as SVG, PNG, a 3D snapshot, JSON, a GLB model for other 3D tools, or a WebM recording where the browser supports it. The contribution park can be saved as SVG, GIF or PNG.
+
+<img src="./assets/divider.svg" alt="" width="100%"/>
+
+## Deploy your own
+
+### Vercel
+
+1. Fork this repository and import it in Vercel. Leave the root directory as it is.
+2. Add `GITHUB_TOKEN` as a Production environment variable.
+3. Deploy, then open `/api/health`. It reports `healthy` when the token is set.
+
 > [!IMPORTANT]
-> The `LoganthP/GitCity@main` composite action can fail with a pnpm version resolution error on some setups. Checking out the repo and installing an explicit pnpm version, as above, avoids that.
+> Share the project's main domain, such as `your-project.vercel.app`. Addresses with a random part in the middle belong to a single deployment and can ask visitors to sign in to Vercel. If your main domain asks too, change **Settings → Deployment Protection**.
 
-### 4. Test it on GitHub
+More in the [deployment guide](docs/DEPLOYMENT.md).
 
-1. Open your profile repo → **Actions → Update GitCity README → Run workflow**.
-2. Wait for the run to turn green. A commit named `chore: refresh GitCity contribution SVGs` appears only if the SVGs changed.
-3. Open your profile page and confirm that the image loads, animates, and links to `/city/<username>`.
-
-> [!NOTE]
-> The README displays the SVGs straight from GitHub, so they work without your deployment. The interactive city link needs your Vercel deployment to be **publicly accessible**. If Vercel **Deployment Protection** (Vercel Authentication) is on, anonymous visitors are redirected to sign in. Turn it off for the production domain under **Project → Settings → Deployment Protection** so everyone can open your city.
-
-## 🐳 Docker Self-Hosting
+### Docker
 
 ```bash
-cp .env.example .env          # set GITHUB_TOKEN
+cp .env.example .env          # then set GITHUB_TOKEN
 docker compose up -d --build
 ```
 
-Open **http://localhost:8088** (change with `HOST_PORT`). Check health and logs:
+Open **http://localhost:8088**, or set `HOST_PORT` to use another port. More in the [self-hosting guide](docs/SELF_HOSTING.md).
 
-```bash
-curl http://localhost:8088/api/health
-docker compose logs -f gitcity
-docker compose down
+<img src="./assets/divider.svg" alt="" width="100%"/>
+
+## How it works
+
+```mermaid
+flowchart LR
+  U(["GitHub username"]) --> W["Web app<br/>React and Three.js"]
+  W --> A["API<br/>Hono"]
+  A --> C["GitHub client<br/>and cache"]
+  C --> GH[("GitHub API")]
+  C --> N["Data normalizer"]
+  N --> E["City engine"]
+  E --> A
+  E --> S["SVG, GIF and PNG<br/>renderer"]
+  S --> R(["Your profile README"])
+  A -.-> DB[("Neon PostgreSQL<br/>optional")]
+
+  classDef sign fill:#00583f,stroke:#ffffff,color:#ffffff,stroke-width:2px;
+  classDef gold fill:#f2b705,stroke:#14231e,color:#14231e;
+  classDef blue fill:#2450b2,stroke:#ffffff,color:#ffffff;
+  class W,A,C,N,E,S sign;
+  class U,R gold;
+  class GH,DB blue;
 ```
 
-More in [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md).
+The city engine is plain TypeScript with no React or Three.js in it, so the website, the API, the command line tool and the GitHub Action all build the same city.
 
-## ▲ Deploy to Vercel
+### Opening a city
 
-1. Push the repo to GitHub, keeping `vercel.json`, `api/` and `pnpm-lock.yaml` at the repository root.
-2. In Vercel choose **Add New → Project**, import the repo and leave Root Directory at the repository root.
-3. Add `GITHUB_TOKEN` (and optionally `PUBLIC_APP_URL` and the GitHub App variables) under **Production** environment variables.
-4. Deploy, then verify:
+A 3D city takes time to prepare, so GitCity shows a 2D city you can already use while that happens.
 
-```bash
-curl https://YOUR-PROJECT.vercel.app/api/health
-curl "https://YOUR-PROJECT.vercel.app/api/svg/skyline?demo=true"
+```mermaid
+sequenceDiagram
+  autonumber
+  actor You
+  participant Web as Web app
+  participant API
+  participant GitHub
+  participant Worker as Background worker
+
+  You->>Web: Open /city/username
+  par City data
+    Web->>API: Request the city
+    alt Not in the cache
+      API->>GitHub: Profile, repositories, calendar
+      GitHub-->>API: Public data
+    end
+    API-->>Web: City model
+  and 3D shaders
+    Web->>Worker: Prepare the 3D scene
+  end
+  Web-->>You: 2D city, ready to click
+  Worker-->>Web: Shaders compiled
+  Web-->>You: Fades into the 3D city
+  Note over Web,API: An open city checks for new data every 10 minutes
 ```
 
-Details in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+<details>
+<summary><b>What keeps it smooth</b></summary>
 
-## 💻 CLI
+<br/>
+
+- **Shaders compile in the background.** A worker prepares them ahead of time, so the page stays responsive.
+- **Few draw calls.** Buildings are merged by district and share one material. Trees, cars and people are drawn as instances.
+- **Detail follows distance.** Balconies and rooftop equipment appear only up close.
+- **Resolution adapts.** If the frame rate stays low, the scene renders at a lower resolution.
+- **Nothing runs without a reason.** Hidden tabs pause, and with motion off, frames are drawn only when something changes.
+- **Code arrives when needed.** The 3D scene, effects and model export load separately.
+
+The [performance notes](docs/PERFORMANCE.md) have the details.
+
+</details>
+
+### Built with
+
+| Part | Tools |
+| --- | --- |
+| Interface | React 19, TypeScript, Vite 8, Tailwind CSS 4, Framer Motion, Radix UI |
+| 3D | Three.js, React Three Fiber, Drei, custom shaders |
+| Data | TanStack Query, Zustand, Zod |
+| Server | Hono, Octokit, GitHub GraphQL and REST, optional Neon PostgreSQL with Drizzle |
+| Quality | Vitest, Playwright, axe, ESLint |
+| Delivery | pnpm workspaces, GitHub Actions, Docker, Vercel |
+
+<details>
+<summary><b>Project structure</b></summary>
+
+```text
+GitCity/
+├── apps/web/                 Website: landing page, city explorer, export studio
+│   └── src/
+│       ├── components/       Interface, with landing/ and explorer/ parts
+│       ├── scene/            The live 3D city and the 2D city
+│       ├── workers/          Background shader preparation
+│       └── assets/           Fonts, landing film, theme stills, shader lists
+├── packages/
+│   ├── shared-types/         Types and schemas used everywhere
+│   ├── github-client/        GitHub GraphQL and REST, with caching
+│   ├── data-normalizer/      GitHub data to one consistent shape
+│   ├── city-engine/          Data to city: districts, buildings, park
+│   ├── achievements/         Milestone rules
+│   ├── theme-sdk/            Ten themes and theme validation
+│   ├── renderer-3d/          Street plan, architecture, shaders, camera, light
+│   ├── renderer-svg/         SVG, GIF and PNG images
+│   ├── api-server/           API for Node.js and Vercel
+│   └── cli/                  Command line tool
+├── themes/                   Custom theme example and template
+├── api/                      Vercel entry point
+├── assets/                   Images in this README
+├── docs/                     Guides
+├── scripts/                  Repository checks, scene capture, README images
+├── tests/                    Unit, integration and browser tests
+└── action.yml                GitHub Action
+```
+
+</details>
+
+### Privacy
+
+GitCity reads public GitHub data only and never asks for access to private repositories. It has no trackers, and the GitHub token stays on the server. Read the [privacy notes](docs/PRIVACY.md).
+
+<img src="./assets/divider.svg" alt="" width="100%"/>
+
+## API
+
+| Request | Returns |
+| --- | --- |
+| `GET /api/health` | `200` when a token is set, `503` when it is missing |
+| `GET /api/v1/city/:username?theme=emerald` | The full city model |
+| `GET /api/v1/profile/:username` | Profile |
+| `GET /api/v1/repositories/:username` | Public repositories |
+| `GET /api/v1/contributions/:username?year=YYYY` | Calendar, totals and streaks |
+| `GET /api/v1/timeline/:username` | Growth over time |
+| `GET /api/v1/achievements/:username` | Milestones and progress |
+| `GET /api/v1/compare?left=A&right=B` | Two cities side by side |
+| `GET /api/v1/themes` | The built-in themes |
+| `GET /api/v1/demo` | The demo city |
+| `GET /api/svg/skyline?username=U` | Animated 3D contribution image |
+| `GET /api/svg/contribution-park/animated?username=U` | Animated contribution park |
+| `GET /api/export/contribution-park?username=U&format=gif` | GIF, PNG or SVG file |
+
+Try one now:
 
 ```bash
-pnpm install --frozen-lockfile
+curl "https://gitcity-nu.vercel.app/api/v1/demo"
+```
+
+The [API guide](docs/API.md) lists every endpoint and option.
+
+## Command line
+
+```bash
+pnpm install
 pnpm --filter @gitcity/cli... build
 
-# list themes
+# See the themes
 node packages/cli/dist/bin.js themes list
 
-# export a demo skyline
-node packages/cli/dist/bin.js export --demo --format skyline --theme github-dark --output assets/gitcity-contribution.svg
+# Save a contribution image (needs no GitHub data)
+node packages/cli/dist/bin.js export --demo --format skyline --theme github-dark --output skyline.svg
 
-# export a real user's city
+# Save someone's city
 node packages/cli/dist/bin.js export --username octocat --theme emerald --format svg --output city.svg
 
-# validate a custom theme
+# Check your own theme
 node packages/cli/dist/bin.js validate-theme ./themes/sakura/theme.json
 ```
 
-## 🎨 Custom Themes
+<img src="./assets/divider.svg" alt="" width="100%"/>
 
-Copy `themes/_template/theme.json`, edit colors and props, then validate it:
+## Development
+
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Builds the packages, then runs the website and API |
+| `pnpm build` | Builds everything for production |
+| `pnpm test` | Unit and integration tests |
+| `pnpm test:e2e` | Browser and accessibility tests. First run `pnpm exec playwright install chromium` |
+| `pnpm lint` | ESLint |
+| `pnpm typecheck` | TypeScript checks |
+| `pnpm format:check` | Security and policy checks |
+| `node scripts/capture-scene-assets.mjs` | Refreshes the shader lists that keep the first load fast. Run it after `pnpm build` when the 3D scene changes. Add `previews` to redraw the theme stills |
+
+Contributions are welcome. Create a branch, make your change, and open a pull request once these pass:
 
 ```bash
-cp -r themes/_template themes/my-theme
-node packages/cli/dist/bin.js validate-theme ./themes/my-theme/theme.json
+pnpm lint && pnpm build && pnpm typecheck && pnpm test
 ```
 
-See [docs/THEMES.md](docs/THEMES.md) for the full manifest reference.
+### Next up
 
-## 🔌 API Reference
+- [ ] Custom `.glb` landmark packs for themes
+- [ ] Optional WebGPU renderer
+- [ ] Community gallery of published cities
 
-| Method | Endpoint | Description |
-| :---: | --- | --- |
-| `GET` | `/api/health` | `200` when a token is configured, `503 degraded` when not |
-| `GET` | `/api/v1/config` | Public runtime metadata |
-| `GET` | `/api/v1/themes` | Built-in theme manifests |
-| `GET` | `/api/v1/demo` | Labeled demonstration city |
-| `GET` | `/api/v1/profile/:username` | Normalized profile |
-| `GET` | `/api/v1/repositories/:username` | Public repositories |
-| `GET` | `/api/v1/contributions/:username?year=YYYY` | Calendar, totals and streaks |
-| `GET` | `/api/v1/city/:username?theme=emerald` | Full deterministic city model |
-| `GET` | `/api/v1/timeline/:username` | Reconstructed growth timeline |
-| `GET` | `/api/v1/achievements/:username` | Achievements and progress |
-| `GET` | `/api/v1/compare?left=A&right=B` | Side-by-side comparison |
-| `GET` | `/api/svg/skyline?username=U` | Animated 3D contribution skyline |
-| `GET` | `/api/svg/contribution-park/animated?username=U` | Animated Contribution Park |
-| `GET` | `/api/export/contribution-park?username=U&format=gif` | GIF / PNG / SVG export |
+## Troubleshooting
 
-Full reference: [docs/API.md](docs/API.md).
-
-## 🩺 Troubleshooting
-
-| Symptom | Fix |
+| Problem | What to do |
 | --- | --- |
-| `pnpm: command not found` or wrong version | Run `corepack enable`, then reopen your terminal |
-| Calendar or PR data shows as unavailable | Set `GITHUB_TOKEN` in `.env` and restart `pnpm dev` |
-| Frontend loads but API calls fail | Another program (Jenkins, for example) may be using port `8080`. Set a free port such as `PORT=8787` in `.env` and restart `pnpm dev` |
-| Blank 3D scene | Your browser or GPU lacks WebGL2. GitCity falls back to the 2D explorer |
-| CORS errors on a custom host | Add your origin to `ALLOWED_ORIGINS` |
-| Profile README image looks stale | GitHub proxies images through Camo, so allow a few minutes after cache refresh |
+| `pnpm` is not found, or the version is wrong | Run `corepack enable` and reopen the terminal |
+| The calendar, commits or pull requests are not available | Set `GITHUB_TOKEN` in `.env` and restart `pnpm dev` |
+| The website opens but no city loads | Another program may be using port 8080. Set a free one, such as `PORT=8787`, in `.env` and restart |
+| The city feels slow | Choose **Low** or **Battery saver** under quality, at the bottom of the dock |
+| Only the 2D city appears | The browser has no WebGL2. Update it, or turn on hardware acceleration |
+| A README image looks old | GitHub caches images. Give it a few minutes |
+| Visitors are asked to sign in to Vercel | Link to the project's main domain, as explained under [Vercel](#vercel) |
 
-More in [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+There is more in the [troubleshooting guide](docs/TROUBLESHOOTING.md).
 
-## ⚠️ Known Limitations
+**Good to know:** GitHub does not share past star or fork counts, so the timeline is rebuilt from creation dates and the contribution calendar, and says so.
 
-- **No token = limited data.** GraphQL needs a token, so calendars, per-repo commits, PRs and reviews are marked unavailable rather than fabricated.
-- **No historical snapshots.** GitHub does not expose past star or fork counts, so the timeline is reconstructed from repository creation dates and calendar records, and labeled as such.
-- **Very large accounts.** Beyond `MAX_REPOSITORIES` (default 1000) the list is truncated, and low-activity repos are clustered into district blocks to keep frame rates smooth.
+## Guides
 
-## 🗺️ Roadmap
-
-- [ ] Custom `.glb` landmark packs through the Theme SDK
-- [ ] Optional WebGPU renderer backend
-- [ ] Community gallery for published snapshots (with Neon PostgreSQL)
-
-## 📚 Documentation
-
-| Guide | Topic |
-| --- | --- |
-| [Architecture](docs/ARCHITECTURE.md) | System design and data flow |
-| [API](docs/API.md) | REST and SVG endpoints |
-| [City Engine](docs/CITY_ENGINE.md) | How the procedural generator works |
-| [Themes](docs/THEMES.md) | Theme SDK guide |
-| [Deployment](docs/DEPLOYMENT.md) | Vercel setup |
-| [Self-Hosting](docs/SELF_HOSTING.md) | Docker setup |
-| [Performance](docs/PERFORMANCE.md) | Rendering and engineering notes |
-| [Privacy](docs/PRIVACY.md) | What data is read and stored |
-| [Troubleshooting](docs/TROUBLESHOOTING.md) | Common problems |
-| [Changelog](CHANGELOG.md) | Release history |
-
-## 🤝 Contributing
-
-Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md) first.
-
-```bash
-git checkout -b feat/my-feature
-pnpm lint && pnpm typecheck && pnpm test
-git commit -m "feat: add my feature"
-git push origin feat/my-feature
-```
-
-Then open a Pull Request. Security issues: see [SECURITY.md](SECURITY.md).
+[Architecture](docs/ARCHITECTURE.md) | [City engine](docs/CITY_ENGINE.md) | [Themes](docs/THEMES.md) | [API](docs/API.md) | [Performance](docs/PERFORMANCE.md) | [Deployment](docs/DEPLOYMENT.md) | [Self-hosting](docs/SELF_HOSTING.md) | [Privacy](docs/PRIVACY.md) | [Troubleshooting](docs/TROUBLESHOOTING.md)
 
 <img src="./assets/divider.svg" alt="" width="100%"/>
 
-## 📄 License
+<div align="center">
 
-Released under the [MIT License](LICENSE).
-<img src="./assets/divider.svg" alt="" width="100%"/>
+Released under the [MIT License](LICENSE). The interface uses the Overpass typeface, under the SIL Open Font License. Surface textures are credited in [CREDITS.md](apps/web/public/textures/city/CREDITS.md).
 
-<div align ="center">
-⭐ **If GitCity helped you, star the repo. Every star adds a monument to the skyline.** ⭐
+**If you like your city, [give GitCity a star](https://github.com/LoganthP/GitCity).** At ten, its building gets a star on the roof.
+
+[**Build your city**](https://gitcity-nu.vercel.app)
+
 </div>
